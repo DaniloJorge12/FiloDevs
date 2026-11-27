@@ -15,7 +15,7 @@ import QuizPage from './pages/QuizPage.jsx'
 import LessonsPage from './pages/LessonsPage.jsx'
 import PhilosophersPage from './pages/PhilosophersPage.jsx'
 import { getCurrentPath, newsPath } from './services/navigation.js'
-import { getExplore, getHome, getLessons, getLibrary, getNews } from './services/content.js'
+import { getHome, getLessons, getLibrary, getNews } from './services/content.js'
 import { preloadCatalogImages } from './services/preload.js'
 
 const page_titles = {
@@ -118,11 +118,11 @@ export default function App() {
   useEffect(() => {
     let active = true
 
-    Promise.allSettled([getHome(), getLibrary(), getExplore(), getLessons()]).then(async (results) => {
+    Promise.allSettled([getHome(), getLibrary(), getLessons()]).then(async (results) => {
       if (!active) return
 
-      const [home, library, explore, lessons] = results.map((result) => (result.status === 'fulfilled' ? result.value : null))
-      const next_catalog = { home, library, explore, lessons }
+      const [home, library, lessons] = results.map((result) => (result.status === 'fulfilled' ? result.value : null))
+      const next_catalog = { home, library, lessons }
 
       await preloadCatalogImages(next_catalog)
       if (active) set_catalog(next_catalog)
@@ -206,7 +206,7 @@ export default function App() {
           )}
           {page === 'debate' && <DebatePage article={news?.featured} />}
           {page === 'simulado' && <QuizPage />}
-          {page === 'explorar' && <ExplorePage sections={catalog.explore} news={news} />}
+          {page === 'explorar' && <ExplorePage onOpen={set_reading} />}
           {page === 'filosofos' && <PhilosophersPage onOpen={set_reading} />}
           {page === 'aulas' && <LessonsPage initialLessons={catalog.lessons} loadLessons={getLessons} gif={loading_gif} />}
           {page !== 'aulas' && <Footer />}
