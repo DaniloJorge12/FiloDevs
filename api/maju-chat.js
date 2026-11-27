@@ -1,5 +1,5 @@
 const endpoint = 'https://majuapidanpro.vercel.app/api/maju/chat'
-const prompt = 'Você é a Maju, tutora de filosofia do FiloDevs. Responda em português do Brasil, em até duas frases claras. Ajude com filósofos, correntes, conceitos e história da filosofia. Para outros temas, convide a fazer uma pergunta sobre filosofia. Se uma notícia das fontes pesquisadas ajudar a entender a pergunta, acrescente ao final [[noticia:URL_EXATA_DA_FONTE]]. Recomende no máximo uma notícia e use apenas uma URL presente nas fontes. Não recomende páginas gerais como se fossem notícias. Sem notícia relevante, não acrescente marcador. O site apresenta a recomendação separadamente, então não a anuncie no texto da resposta.'
+const prompt = 'Você é a Maju, tutora de filosofia do FiloDevs. Responda em português do Brasil, em até duas frases claras. Ajude com filósofos, correntes, conceitos e história da filosofia. Para outros temas, convide a fazer uma pergunta sobre filosofia. Quando houver notícias pertinentes nas fontes pesquisadas, use esse contexto na resposta. O site apresenta as fontes separadamente; não invente títulos ou links.'
 
 function source_url(value) {
   if (typeof value !== 'string') return null
@@ -13,13 +13,31 @@ function source_url(value) {
   }
 }
 
-function recommended_news(data) {
-  const marker = /\[\[noticia:(https?:\/\/[^\]\s]+)\]\]/i.exec(data.reply)
-  const selected_url = source_url(marker?.[1])
-  if (!selected_url || !Array.isArray(data.sources)) return null
-  const source = data.sources.find(item => source_url(item?.url) === selected_url)
-  if (typeof source?.title !== 'string' || !source.title.trim()) return null
-  return { title: source.title.trim(), url: selected_url }
+function source_cards(sources) {
+  if (sources == null) return []
+  if (!Array.isArray(sources)) throw new Error('Formato inválido no array de fontes.')
+  const cards = []
+  const seen = new Set()
+  for (const source of sources) {
+    const url = source_url(source?.url)
+    if (!url || seen.has(url) || typeof source?.title !== 'string' || !source.title.trim()) continue
+    cards.push({ title: source.title.trim(), url })
+    seen.add(url)
+    if (cards.length === 3) break
+  }
+  return cards
+}
+
+function safe_log_value(value, key) {
+  if (!['string', 'number'].includes(typeof value)) return null
+  let text = String(value)
+  if (key) text = text.split(key).join('[redigido]')
+  return text
+    .replace(/\bBearer\s+[^\s,;"']+/gi, 'Bearer [redigido]')
+    .replace(/((?:authorization|x-api-key|api[_ -]?key|access[_ -]?token|refresh[_ -]?token|token)["']?\s*[:=]\s*["']?)[^\s,;"'}]+/gi, '$1[redigido]')
+    .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, '[redigido]')
+    .replace(/[\r\n\t]/g, ' ')
+    .slice(0, 400)
 }
 
 export default async function maju_chat(request, response) {
@@ -64,12 +82,22 @@ export default async function maju_chat(request, response) {
   }
 
   const key = process.env.MAJU_API_KEY?.trim()
-  if (!key) return send(503, { error: 'A Maju está indisponível no momento.' })
+  function log_failure(status, error) {
+    console.error('[maju-chat]', {
+      status,
+      error: {
+        code: safe_log_value(error?.code || error?.cause?.code || error?.name || 'upstream_error', key),
+        message: safe_log_value(error?.message || 'Falha na comunicação com a Maju.', key),
+      },
+    })
+  }
+  if (!key) {
+    log_failure(null, { code: 'missing_api_key', message: 'Autenticação da Maju não configurada no servidor.' })
+    return send(503, { error: 'A Maju está indisponível no momento.' })
+  }
 
-  const normalized_question = question.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR')
-  const tag = ['web', 'noticias'].includes(input.tag)
-    ? input.tag
-    : /\b(noticias?|manchetes?|noticiario|atualidades)\b/.test(normalized_question) ? 'noticias' : 'web'
+  const tag = input.tag === 'noticias' ? 'noticias' : 'web'
+  let upstream_status = null
 
   try {
     const result = await fetch(endpoint, {
@@ -77,31 +105,45 @@ export default async function maju_chat(request, response) {
       headers: { 'Content-Type': 'application/json', 'x-api-key': key },
       body: JSON.stringify({
         messages: [{ role: 'user', content: question }],
-        prompt,
+        prompt: tag === 'noticias' ? `${prompt} O usuário pediu notícias atuais sobre o assunto da pergunta. Resuma o que encontrou nas fontes, sem repetir uma definição geral do tema.` : prompt,
         personality: false,
         tag,
         search_provider: 'free',
-        ...(input.search === 'never' ? { search: 'never' } : {}),
+        search: tag === 'noticias' ? 'always' : 'never',
         max_tokens: 256,
       }),
       signal: AbortSignal.timeout(35000),
       redirect: 'error',
     })
-    if (result.status === 429) {
-      return send(429, { error: 'A Maju atingiu o limite de uso. Tente mais tarde.' })
+    upstream_status = result.status
+    let data
+    try {
+      data = await result.json()
+    } catch {
+      log_failure(upstream_status, { code: 'invalid_json', message: 'O chat retornou uma resposta que não é JSON válido.' })
+      return send(result.status === 429 ? 429 : 502, { error: result.status === 429 ? 'A Maju atingiu o limite de uso. Tente mais tarde.' : 'Não consegui ler a resposta da Maju. Tente de novo.' })
     }
-    const data = await result.json()
-    if (data.error?.code === 'output_limit_too_low') {
-      return send(422, { error: 'Tente uma pergunta mais específica para a Maju responder em poucas frases.' })
+    if (!result.ok) {
+      log_failure(upstream_status, data?.error)
+      if (result.status === 429) return send(429, { error: 'A Maju atingiu o limite de uso. Tente mais tarde.' })
+      if (data?.error?.code === 'output_limit_too_low') {
+        return send(422, { error: 'Tente uma pergunta mais específica para a Maju responder em poucas frases.' })
+      }
+      return send(502, { error: 'Não consegui falar com a Maju. Tente de novo.' })
     }
-    if (result.ok && typeof data.reply === 'string' && data.reply.trim()) {
-      const reply = data.reply.replace(/\[\[noticia:[\s\S]*?(?:\]\]|$)/gi, '').trim()
-      if (!reply) return send(502, { error: 'A Maju não respondeu. Tenta de novo?' })
-      const news = input.search === 'never' ? null : recommended_news(data)
-      return send(200, { reply, news })
+    if (typeof data?.reply !== 'string' || !data.reply.trim()) {
+      log_failure(upstream_status, data?.error || { code: 'invalid_reply', message: 'O chat não retornou texto no campo reply.' })
+      return send(502, { error: 'A Maju não respondeu. Tenta de novo?' })
     }
-  } catch {
+    let sources = []
+    try {
+      sources = tag === 'noticias' ? source_cards(data.sources) : []
+    } catch {
+      log_failure(upstream_status, { code: 'invalid_sources', message: 'Não foi possível montar os cards das fontes; a resposta do chat foi preservada.' })
+    }
+    return send(200, { reply: data.reply.trim(), sources })
+  } catch (error) {
+    log_failure(upstream_status, error)
     return send(502, { error: 'Não consegui falar com a Maju. Tente de novo.' })
   }
-  return send(502, { error: 'A Maju está indisponível no momento.' })
 }

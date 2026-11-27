@@ -11,6 +11,7 @@ import logo from '../assets/logo.webp'
 import reading_image from '../assets/maju-folheando.gif'
 import thinking_image from '../assets/maju-pensando-lendo.gif'
 import talking_image from '../assets/maju-falando.gif'
+import searching_image from '../assets/maju-buscador.gif'
 
 const pending_images = new Map()
 
@@ -29,6 +30,7 @@ export function preloadCatalogImages({ library, lessons }) {
     reading_image,
     thinking_image,
     talking_image,
+    searching_image,
     ...(library ?? []).map(subject => subject.image),
     ...(lessons ?? []).map(lesson => lesson.image),
   ])

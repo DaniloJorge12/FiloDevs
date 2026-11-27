@@ -187,7 +187,7 @@ img { display: block; max-width: 100%; }
 
 .hero-portrait {
   position: absolute;
-  z-index: 6;
+  z-index: 0;
   clip-path: inset(0 0 9px);
   bottom: -9px;
   /* Aumente o width abaixo para ampliar a imagem INTEIRA (sem zoom interno). */

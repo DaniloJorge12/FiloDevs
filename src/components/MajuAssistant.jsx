@@ -3,6 +3,49 @@ import reading_image from '../assets/maju-folheando.gif'
 import thinking_image from '../assets/maju-pensando-lendo.gif'
 import talking_image from '../assets/maju-falando.gif'
 import MajuNewsCard from './MajuNewsCard.jsx'
+import searching_image from '../assets/maju-buscador.gif'
+
+function preview_question(text) {
+  return /^teste(?: de)? noticia$/.test(text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR'))
+}
+
+async function chat_request(question, tag, signal) {
+  let response, data
+  try {
+    response = await fetch(`${import.meta.env.BASE_URL}api/maju-chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question, tag }),
+      signal,
+    })
+    data = await response.json()
+  } catch (error) {
+    if (signal.aborted) throw error
+    throw new Error('A Maju não respondeu. Tenta de novo?')
+  }
+  if (!response.ok || typeof data.reply !== 'string' || !data.reply.trim()) {
+    throw new Error(typeof data.error === 'string' ? data.error : 'Não consegui falar com a Maju. Tenta de novo?')
+  }
+  return data
+}
+
+function source_cards(items) {
+  const sources = []
+  const seen = new Set()
+  for (const source of Array.isArray(items) ? items : []) {
+    if (typeof source?.title !== 'string' || !source.title.trim() || typeof source.url !== 'string') continue
+    try {
+      const url = new URL(source.url)
+      if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || seen.has(url.href)) continue
+      sources.push({ title: source.title.trim(), url: url.href })
+      seen.add(url.href)
+      if (sources.length === 3) break
+    } catch {
+      continue
+    }
+  }
+  return sources
+}
 
 export default function MajuAssistant() {
   const trigger_ref = useRef(null)
@@ -11,7 +54,6 @@ export default function MajuAssistant() {
   const input_ref = useRef(null)
   const form_ref = useRef(null)
   const message_ref = useRef(null)
-  const reply_ref = useRef(null)
   const request_ref = useRef(null)
   const animated_message_ref = useRef(null)
   const [open, set_open] = useState(false)
@@ -19,14 +61,21 @@ export default function MajuAssistant() {
   const [question, set_question] = useState('')
   const [sent_message, set_sent_message] = useState(null)
   const [reply, set_reply] = useState('')
-  const [related_news, set_related_news] = useState(null)
+  const [related_sources, set_related_sources] = useState([])
   const [typed_length, set_typed_length] = useState(0)
   const [error, set_error] = useState('')
   const [sending, set_sending] = useState(false)
   const [arrived, set_arrived] = useState(false)
+  const [news_phase, set_news_phase] = useState('idle')
+  const [news_reply, set_news_reply] = useState('')
+  const [news_typed_length, set_news_typed_length] = useState(0)
+  const [news_error, set_news_error] = useState('')
   const answering = Boolean(reply && arrived)
   const characters = Array.from(reply)
   const finished = answering && typed_length >= characters.length
+  const news_open = news_phase !== 'idle'
+  const news_characters = Array.from(news_reply)
+  const news_finished = news_phase === 'answering' && news_reply && news_typed_length >= news_characters.length
 
   function close_panel() {
     trigger_ref.current?.focus({ preventScroll: true })
@@ -34,12 +83,18 @@ export default function MajuAssistant() {
   }
 
   function ask_again() {
+    request_ref.current?.abort()
     set_sent_message(null)
     set_reply('')
-    set_related_news(null)
+    set_related_sources([])
     set_typed_length(0)
     set_error('')
     set_arrived(false)
+    set_sending(false)
+    set_news_phase('idle')
+    set_news_reply('')
+    set_news_typed_length(0)
+    set_news_error('')
     window.requestAnimationFrame(() => input_ref.current?.focus({ preventScroll: true }))
   }
 
@@ -52,58 +107,98 @@ export default function MajuAssistant() {
     set_sending(true)
     set_error('')
     set_reply('')
-    set_related_news(null)
+    set_related_sources([])
     set_typed_length(0)
     set_arrived(false)
     trigger_ref.current?.focus({ preventScroll: true })
     const controller = new AbortController()
     request_ref.current = controller
     try {
-      const command = text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR')
-      if (/^teste(?: de)? noticia$/.test(command)) {
+      if (preview_question(text)) {
         await new Promise(resolve => window.setTimeout(resolve, 1200))
         if (controller.signal.aborted) return
         set_reply('Sócrates viveu em Atenas, na Grécia. Para entender a cidade hoje, vale olhar também para as notícias e o contexto atual.')
-        set_related_news({
-          title: 'Como a filosofia aparece no nosso dia a dia',
-          to: '/noticias',
-          preview: true,
-        })
         return
       }
-      const response = await fetch(`${import.meta.env.BASE_URL}api/maju-chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: text }),
-        signal: controller.signal,
-      })
-      const data = await response.json()
-      if (!response.ok || typeof data.reply !== 'string' || !data.reply.trim()) {
-        set_question(text)
-        set_error(data.error || 'Não consegui falar com a Maju. Tenta de novo?')
-        return
-      }
+      const data = await chat_request(text, 'web', controller.signal)
+      if (controller.signal.aborted) return
       set_reply(data.reply)
-      if (typeof data.news?.title === 'string' && typeof data.news?.url === 'string') {
-        try {
-          const url = new URL(data.news.url)
-          if (['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) {
-            set_related_news({ title: data.news.title, url: url.href })
-          }
-        } catch {
-          set_related_news(null)
-        }
-      }
-    } catch {
+    } catch (error) {
       if (controller.signal.aborted) return
       set_question(text)
-      set_error('A Maju não respondeu. Tenta de novo?')
+      set_error(error.message || 'A Maju não respondeu. Tenta de novo?')
+    } finally {
+      if (!controller.signal.aborted) set_sending(false)
+    }
+  }
+
+  async function ask_news() {
+    if (!finished || sending || news_open) return
+    const controller = new AbortController()
+    request_ref.current = controller
+    const started = performance.now()
+    set_news_phase('searching')
+    set_news_error('')
+    set_sending(true)
+    try {
+      const data = preview_question(sent_message.text)
+        ? { reply: 'Separei uma notícia para você continuar explorando o assunto. Toque no título para abrir a página de notícias.', sources: [] }
+        : await chat_request(sent_message.text, 'noticias', controller.signal)
+      await new Promise(resolve => window.setTimeout(resolve, Math.max(0, 1600 - (performance.now() - started))))
+      if (controller.signal.aborted) return
+      set_news_reply(data.reply)
+      try {
+        set_related_sources(preview_question(sent_message.text)
+          ? [{ title: 'Como a filosofia aparece no nosso dia a dia', to: '/noticias', preview: true }]
+          : source_cards(data.sources))
+      } catch {
+        set_related_sources([])
+      }
+      set_news_phase('leaving')
+    } catch (error) {
+      if (controller.signal.aborted) return
+      set_news_error(error.message || 'Não consegui buscar notícias agora.')
+      set_news_phase('leaving')
     } finally {
       if (!controller.signal.aborted) set_sending(false)
     }
   }
 
   useEffect(() => () => request_ref.current?.abort(), [])
+
+  useEffect(() => {
+    if (!open) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previous }
+  }, [open])
+
+  useEffect(() => {
+    if (news_phase !== 'leaving') return
+    const timer = window.setTimeout(() => set_news_phase('answering'), 260)
+    return () => window.clearTimeout(timer)
+  }, [news_phase])
+
+  useEffect(() => {
+    if (news_phase !== 'answering' || !news_reply || !open) return
+    const length = Array.from(news_reply).length
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let interval
+    const timer = window.setTimeout(() => {
+      if (reduced) {
+        set_news_typed_length(length)
+        return
+      }
+      interval = window.setInterval(() => {
+        set_news_typed_length(current => {
+          const next = Math.min(current + 2, length)
+          if (next === length) window.clearInterval(interval)
+          return next
+        })
+      }, 24)
+    }, reduced ? 0 : 180)
+    return () => { window.clearTimeout(timer); window.clearInterval(interval) }
+  }, [news_phase, news_reply, open])
 
   useLayoutEffect(() => {
     const panel = panel_ref.current
@@ -151,11 +246,6 @@ export default function MajuAssistant() {
       window.clearInterval(interval)
     }
   }, [answering, reply, open])
-
-  useLayoutEffect(() => {
-    const element = reply_ref.current
-    if (element) element.scrollTop = element.scrollHeight
-  }, [typed_length])
 
   useLayoutEffect(() => {
     const message = message_ref.current
@@ -244,7 +334,7 @@ export default function MajuAssistant() {
       {open && (
         <section
           id="maju-panel"
-          className={`maju-panel${sent_message ? ' maju-submitted' : ''}${answering ? ' maju-answering' : ''}${closing ? ' maju-panel-closing' : ''}`}
+          className={`maju-panel${sent_message ? ' maju-submitted' : ''}${answering ? ' maju-answering' : ''}${news_open ? ' maju-news-mode' : ''}${closing ? ' maju-panel-closing' : ''}`}
           ref={panel_ref}
           role="dialog"
           aria-labelledby="maju-title"
@@ -252,7 +342,7 @@ export default function MajuAssistant() {
         >
           <div ref={content_ref} className="maju-panel-content">
             <h2 id="maju-title" className="sr-only">Maju</h2>
-            {sent_message && <p ref={message_ref} className="maju-message maju-sent-message" tabIndex={0}>{sent_message.text}</p>}
+            {sent_message && <p ref={message_ref} className="maju-message maju-sent-message" title={sent_message.text}>{sent_message.text}</p>}
             <div className="maju-stage">
               <div className="maju-avatar" aria-hidden="true">
                 <img className="maju-reading-image" src={reading_image} alt="" width="240" height="240" draggable="false" />
@@ -263,13 +353,38 @@ export default function MajuAssistant() {
               <span className="sr-only" role="status">{sent_message && !answering && !error ? 'Pensando…' : finished ? 'Resposta pronta.' : ''}</span>
               {answering && (
                 <div className={`maju-reply-bubble${!finished ? ' maju-typing' : ''}`}>
-                  <p ref={reply_ref} className="maju-reply" tabIndex={0} aria-label="Resposta da Maju">{characters.slice(0, typed_length).join('')}</p>
+                  <p className="maju-reply" title={finished ? reply : undefined} aria-label="Resposta da Maju">{characters.slice(0, typed_length).join('')}</p>
                   <p className="sr-only" role="status">{finished ? reply : ''}</p>
                 </div>
               )}
               {error && <p className="maju-message maju-error" role="alert">{error}</p>}
             </div>
-            {finished && related_news && <MajuNewsCard article={related_news} onNavigate={close_panel} />}
+            {news_open && (
+              <div className="maju-news-stage" data-phase={news_phase}>
+                {(news_phase === 'searching' || news_phase === 'leaving') && (
+                  <div className={`maju-search-scene${news_phase === 'leaving' ? ' maju-search-leaving' : ''}`}>
+                    <img src={searching_image} alt="" width="240" height="240" draggable="false" />
+                    <p role="status">Buscando notícias sobre o assunto…</p>
+                  </div>
+                )}
+                {news_phase === 'answering' && (
+                  <div className="maju-news-result">
+                    <div className="maju-news-answer">
+                      <img src={talking_image} alt="" width="64" height="64" draggable="false" />
+                      <div className={`maju-news-bubble${!news_finished && news_reply ? ' maju-typing' : ''}`}>
+                        {news_error ? <p className="maju-error" role="alert">{news_error}</p> : (
+                          <>
+                            <p className="maju-reply" title={news_finished ? news_reply : undefined}>{news_characters.slice(0, news_typed_length).join('')}</p>
+                            <p className="sr-only" role="status">{news_finished ? news_reply : ''}</p>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    {news_finished && related_sources.length > 0 && <MajuNewsCard sources={related_sources} onNavigate={close_panel} />}
+                  </div>
+                )}
+              </div>
+            )}
             {!sent_message && (
               <form ref={form_ref} className="maju-chat-form" onSubmit={ask_maju}>
                 <input
@@ -288,7 +403,13 @@ export default function MajuAssistant() {
                 </button>
               </form>
             )}
-            {(finished || error) && <button type="button" className="maju-ask-again" onClick={ask_again}>{error ? 'Tentar de novo' : 'Perguntar outra coisa'}</button>}
+            {finished && (
+              <div className={`maju-actions${news_open ? ' maju-actions-single' : ''}`}>
+                {!news_open && <button type="button" className="maju-news-action" onClick={ask_news}>Me dê notícias sobre o assunto</button>}
+                <button type="button" onClick={ask_again}>Perguntar outra coisa</button>
+              </div>
+            )}
+            {error && !finished && <button type="button" className="maju-ask-again" onClick={ask_again}>Tentar de novo</button>}
           </div>
         </section>
       )}
