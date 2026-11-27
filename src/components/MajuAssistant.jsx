@@ -9,13 +9,13 @@ function preview_question(text) {
   return /^teste(?: de)? noticia$/.test(text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR'))
 }
 
-async function chat_request(question, tag, signal) {
+async function chat_request(question, tag, signal, context) {
   let response, data
   try {
     response = await fetch(`${import.meta.env.BASE_URL}api/maju-chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, tag }),
+      body: JSON.stringify({ question, tag, ...(context ? { context } : {}) }),
       signal,
     })
     data = await response.json()
@@ -142,8 +142,8 @@ export default function MajuAssistant() {
     set_sending(true)
     try {
       const data = preview_question(sent_message.text)
-        ? { reply: 'Separei uma notícia para você continuar explorando o assunto. Toque no título para abrir a página de notícias.', sources: [] }
-        : await chat_request(sent_message.text, 'noticias', controller.signal)
+        ? { reply: 'Encontrei algumas notícias sobre Atenas, na Grécia.', sources: [] }
+        : await chat_request(sent_message.text, 'noticias', controller.signal, reply)
       await new Promise(resolve => window.setTimeout(resolve, Math.max(0, 1600 - (performance.now() - started))))
       if (controller.signal.aborted) return
       set_news_reply(data.reply)

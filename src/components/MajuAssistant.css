@@ -66,7 +66,7 @@
   top: 100%;
   right: 0;
   z-index: 1;
-  width: min(400px, 100%);
+  width: min(440px, calc(94vw - 24px));
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -84,7 +84,7 @@
   transition: height 360ms cubic-bezier(.22, .68, .24, 1), width 420ms cubic-bezier(.22, .68, .24, 1);
 }
 
-.maju-panel.maju-news-mode { width: min(620px, calc(94vw - 32px)); }
+.maju-panel.maju-news-mode { width: min(680px, calc(94vw - 24px)); }
 
 .maju-panel-content {
   display: flex;
@@ -148,7 +148,7 @@
 .maju-message {
   margin-top: 10px;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.55;
 }
 
@@ -290,7 +290,7 @@
   overflow: hidden;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.6;
   color: var(--ink);
 }
@@ -338,7 +338,7 @@
   border-radius: 10px;
   background: transparent;
   color: var(--plum);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
   transition: background-color 180ms ease, border-color 180ms ease;
 }
@@ -370,7 +370,7 @@
 }
 
 .maju-search-scene img { width: min(180px, 23dvh); height: auto; }
-.maju-search-scene p { color: var(--muted); font-size: 12px; line-height: 1.4; text-align: center; }
+.maju-search-scene p { color: var(--muted); font-size: 13px; line-height: 1.4; text-align: center; }
 .maju-search-leaving { animation: maju-search-leave 260ms ease both; }
 .maju-news-result { display: grid; gap: 14px; animation: maju-reply-appear 280ms ease both; }
 .maju-news-answer { display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 12px; }
@@ -414,7 +414,7 @@
 .maju-news-intro {
   margin-bottom: 9px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -436,7 +436,7 @@
 
 .maju-news-card strong {
   min-width: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.45;
   overflow-wrap: anywhere;
@@ -472,24 +472,24 @@
 
 @media (max-width: 620px) {
   .maju-news-mode .maju-stage { --maju-reply-lines: 6; }
-  .maju-news-mode .maju-reply { font-size: 13px; line-height: 1.5; }
+  .maju-news-mode .maju-reply { font-size: 14px; line-height: 1.5; }
   .maju-news-result { gap: 10px; }
   .maju-news-card { padding: 10px 12px; }
-  .maju-news-card strong { font-size: 13px; }
+  .maju-news-card strong { font-size: 14px; }
 }
 
 @media (max-height: 660px) {
   .maju-panel { --maju-reply-lines: 5; }
-  .maju-sent-message { -webkit-line-clamp: 1; padding-block: 6px; font-size: 13px; margin-bottom: 10px; }
-  .maju-reply { font-size: 13px; line-height: 1.45; }
+  .maju-sent-message { -webkit-line-clamp: 1; padding-block: 6px; font-size: 14px; margin-bottom: 10px; }
+  .maju-reply { font-size: 14px; line-height: 1.45; }
   .maju-news-mode .maju-stage { --maju-reply-lines: 3; }
   .maju-news-bubble { --maju-reply-lines: 3; padding: 9px 11px; }
   .maju-news-stage { margin-top: 12px; padding-top: 12px; }
   .maju-news-result { gap: 8px; }
-  .maju-news-intro { margin-bottom: 6px; font-size: 12px; }
+  .maju-news-intro { margin-bottom: 6px; font-size: 13px; }
   .maju-news-list { gap: 5px; }
   .maju-news-card { padding: 8px 10px; }
-  .maju-news-card strong { -webkit-line-clamp: 1; font-size: 12px; }
+  .maju-news-card strong { -webkit-line-clamp: 1; font-size: 13px; }
   .maju-actions { margin-top: 10px; }
   .maju-actions button { min-height: 40px; padding-block: 8px; }
 }
@@ -501,7 +501,7 @@
 }
 
 @media (max-height: 480px) and (min-width: 600px) {
-  .maju-news-mode .maju-panel-content { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 8px 14px; }
+  .maju-news-mode .maju-panel-content { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 6px 14px; }
   .maju-news-mode .maju-sent-message { grid-column: 1 / -1; margin-bottom: 0; }
   .maju-news-mode .maju-stage { grid-column: 1; grid-row: 2; align-self: start; --maju-reply-lines: 5; }
   .maju-news-mode .maju-avatar { width: 36px; }
@@ -511,10 +511,12 @@
   .maju-news-answer { gap: 8px; }
   .maju-news-answer > img { width: 32px; height: 32px; flex-basis: 32px; }
   .maju-news-bubble { --maju-reply-lines: 2; min-height: 36px; padding: 6px 8px; }
-  .maju-news-mode .maju-reply { font-size: 12px; line-height: 1.4; }
-  .maju-news-intro { font-size: 11px; margin-bottom: 4px; }
+  .maju-news-mode .maju-reply { font-size: 13px; line-height: 1.4; }
+  .maju-news-result { gap: 6px; }
+  .maju-news-intro { font-size: 12px; margin-bottom: 4px; }
+  .maju-news-list { gap: 4px; }
   .maju-news-card { padding: 3px 8px; gap: 8px; border-radius: 8px; }
-  .maju-news-card strong { font-size: 11px; line-height: 1.3; }
+  .maju-news-card strong { font-size: 12px; line-height: 1.3; }
   .maju-news-card svg { width: 14px; height: 14px; flex-basis: 14px; }
   .maju-news-mode .maju-actions button { min-height: 32px; padding: 6px 10px; }
 }

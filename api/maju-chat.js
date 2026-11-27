@@ -1,5 +1,17 @@
 const endpoint = 'https://majuapidanpro.vercel.app/api/maju/chat'
 const prompt = 'Você é a Maju, tutora de filosofia do FiloDevs. Responda em português do Brasil, em até duas frases claras. Ajude com filósofos, correntes, conceitos e história da filosofia. Para outros temas, convide a fazer uma pergunta sobre filosofia. Quando houver notícias pertinentes nas fontes pesquisadas, use esse contexto na resposta. O site apresenta as fontes separadamente; não invente títulos ou links.'
+const news_prompt = 'Identifique apenas o assunto das notícias pesquisadas e o local, quando pertinente. Use a pergunta, o contexto da conversa e as fontes para identificar esse assunto. Retorne somente uma expressão com até 10 palavras, sem introdução, explicação, resumo, lista ou links. Exemplos: Atenas, na Grécia; ética na inteligência artificial. Não copie manchetes nem acrescente acontecimentos ou resultados. Não responda novamente à pergunta nem descreva as notícias.'
+
+function news_intro(topic, sources) {
+  if (sources.length === 0) return 'Não encontrei notícias relacionadas a esse assunto agora.'
+  const subject = typeof topic === 'string'
+    ? topic.trim().replace(/^(?:assunto|tema)\s*:\s*/i, '').split(/[;:\r\n]/, 1)[0].replace(/^["“”']+|["“”'.!?]+$/g, '').trim()
+    : ''
+  if (!subject || subject.length > 100 || subject.split(/\s+/).length > 12 || /[\r\n]|https?:|[.!?]|^(encontrei|aqui|claro|essas?|estas?)\b/i.test(subject)) {
+    return 'Encontrei algumas notícias relacionadas ao assunto que conversamos.'
+  }
+  return `Encontrei algumas notícias sobre ${subject}.`
+}
 
 function source_url(value) {
   if (typeof value !== 'string') return null
@@ -66,7 +78,7 @@ export default async function maju_chat(request, response) {
       const chunks = []
       for await (const chunk of request) {
         size += chunk.length
-        if (size > 4096) return send(413, { error: 'A pergunta é muito longa.' })
+        if (size > 12288) return send(413, { error: 'A pergunta é muito longa.' })
         chunks.push(chunk)
       }
       input = Buffer.concat(chunks).toString('utf8')
@@ -97,6 +109,7 @@ export default async function maju_chat(request, response) {
   }
 
   const tag = input.tag === 'noticias' ? 'noticias' : 'web'
+  const context = typeof input.context === 'string' ? input.context.trim().slice(0, 1600) : ''
   let upstream_status = null
 
   try {
@@ -104,8 +117,11 @@ export default async function maju_chat(request, response) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': key },
       body: JSON.stringify({
-        messages: [{ role: 'user', content: question }],
-        prompt: tag === 'noticias' ? `${prompt} O usuário pediu notícias atuais sobre o assunto da pergunta. Resuma o que encontrou nas fontes, sem repetir uma definição geral do tema.` : prompt,
+        messages: [
+          ...(tag === 'noticias' && context ? [{ role: 'assistant', content: context }] : []),
+          { role: 'user', content: question },
+        ],
+        prompt: tag === 'noticias' ? news_prompt : prompt,
         personality: false,
         tag,
         search_provider: 'free',
@@ -131,17 +147,17 @@ export default async function maju_chat(request, response) {
       }
       return send(502, { error: 'Não consegui falar com a Maju. Tente de novo.' })
     }
-    if (typeof data?.reply !== 'string' || !data.reply.trim()) {
+    if (tag !== 'noticias' && (typeof data?.reply !== 'string' || !data.reply.trim())) {
       log_failure(upstream_status, data?.error || { code: 'invalid_reply', message: 'O chat não retornou texto no campo reply.' })
       return send(502, { error: 'A Maju não respondeu. Tenta de novo?' })
     }
     let sources = []
     try {
-      sources = tag === 'noticias' ? source_cards(data.sources) : []
+      sources = tag === 'noticias' ? source_cards(data?.sources) : []
     } catch {
       log_failure(upstream_status, { code: 'invalid_sources', message: 'Não foi possível montar os cards das fontes; a resposta do chat foi preservada.' })
     }
-    return send(200, { reply: data.reply.trim(), sources })
+    return send(200, { reply: tag === 'noticias' ? news_intro(data?.reply, sources) : data.reply.trim(), sources })
   } catch (error) {
     log_failure(upstream_status, error)
     return send(502, { error: 'Não consegui falar com a Maju. Tente de novo.' })
