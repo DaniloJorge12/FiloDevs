@@ -5,6 +5,7 @@ import './styles.css'
 import './components/MajuAssistant.css'
 import { migrateOldAddress } from './services/navigation.js'
 
+
 migrateOldAddress()
 
 createRoot(document.getElementById('root')).render(
