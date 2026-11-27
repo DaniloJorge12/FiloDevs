@@ -78,7 +78,7 @@ export default async function maju_chat(request, response) {
       const chunks = []
       for await (const chunk of request) {
         size += chunk.length
-        if (size > 12288) return send(413, { error: 'A pergunta é muito longa.' })
+        if (size > 81920) return send(413, { error: 'A pergunta é muito longa.' })
         chunks.push(chunk)
       }
       input = Buffer.concat(chunks).toString('utf8')
@@ -110,6 +110,17 @@ export default async function maju_chat(request, response) {
 
   const tag = input.tag === 'noticias' ? 'noticias' : 'web'
   const context = typeof input.context === 'string' ? input.context.trim().slice(0, 1600) : ''
+  const history = tag === 'web' && Array.isArray(input.history)
+    ? input.history.slice(-6).flatMap(turn => {
+        if (typeof turn?.question !== 'string' || typeof turn.reply !== 'string') return []
+        const previous_question = turn.question.trim().slice(0, 500)
+        const previous_reply = turn.reply.trim().slice(0, 1600)
+        return previous_question && previous_reply ? [
+          { role: 'user', content: previous_question },
+          { role: 'assistant', content: previous_reply },
+        ] : []
+      })
+    : []
   let upstream_status = null
 
   try {
@@ -118,6 +129,7 @@ export default async function maju_chat(request, response) {
       headers: { 'Content-Type': 'application/json', 'x-api-key': key },
       body: JSON.stringify({
         messages: [
+          ...history,
           ...(tag === 'noticias' && context ? [{ role: 'assistant', content: context }] : []),
           { role: 'user', content: question },
         ],

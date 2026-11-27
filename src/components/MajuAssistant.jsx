@@ -9,13 +9,13 @@ function preview_question(text) {
   return /^teste(?: de)? noticia$/.test(text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR'))
 }
 
-async function chat_request(question, tag, signal, context) {
+async function chat_request(question, tag, signal, context, history) {
   let response, data
   try {
     response = await fetch(`${import.meta.env.BASE_URL}api/maju-chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ question, tag, ...(context ? { context } : {}) }),
+      body: JSON.stringify({ question, tag, context, history }),
       signal,
     })
     data = await response.json()
@@ -51,12 +51,17 @@ export default function MajuAssistant() {
   const trigger_ref = useRef(null)
   const panel_ref = useRef(null)
   const content_ref = useRef(null)
+  const thread_ref = useRef(null)
+  const follow_thread = useRef(true)
+  const keep_compact = useRef(false)
   const input_ref = useRef(null)
   const form_ref = useRef(null)
   const message_ref = useRef(null)
   const request_ref = useRef(null)
   const animated_message_ref = useRef(null)
   const [open, set_open] = useState(false)
+  const [expanded, set_expanded] = useState(false)
+  const [history, set_history] = useState([])
   const [closing, set_closing] = useState(false)
   const [question, set_question] = useState('')
   const [sent_message, set_sent_message] = useState(null)
@@ -77,40 +82,50 @@ export default function MajuAssistant() {
   const news_characters = Array.from(news_reply)
   const news_finished = news_phase === 'answering' && news_reply && news_typed_length >= news_characters.length
 
+  const can_write = !sending && (!sent_message || Boolean(error) || (finished && (!news_open || news_finished || (news_phase === 'answering' && news_error))))
+
+  useLayoutEffect(() => {
+    const thread = thread_ref.current
+    if (thread && follow_thread.current) thread.scrollTop = thread.scrollHeight
+  }, [open, expanded, sent_message, typed_length, finished, error, can_write, news_phase, news_typed_length])
+
+  function collapse_panel() {
+    keep_compact.current = true
+    set_expanded(false)
+  }
+
   function close_panel() {
     trigger_ref.current?.focus({ preventScroll: true })
     set_closing(true)
   }
 
-  function ask_again() {
-    request_ref.current?.abort()
-    set_sent_message(null)
+  function reset_answer() {
     set_reply('')
     set_related_sources([])
     set_typed_length(0)
     set_error('')
     set_arrived(false)
-    set_sending(false)
     set_news_phase('idle')
     set_news_reply('')
     set_news_typed_length(0)
     set_news_error('')
-    window.requestAnimationFrame(() => input_ref.current?.focus({ preventScroll: true }))
   }
 
   async function ask_maju(event) {
     event.preventDefault()
     const text = question.trim()
-    if (!text || sending || sent_message) return
+    if (!text || !can_write) return
+    const next_history = finished
+      ? [...history, { question: sent_message.text, reply, news_reply, news_error, sources: related_sources }]
+      : history
+    set_history(next_history)
+    reset_answer()
+    keep_compact.current = false
+    follow_thread.current = true
     set_sent_message({ text, origin: input_ref.current.getBoundingClientRect(), form: form_ref.current.getBoundingClientRect() })
     set_question('')
     set_sending(true)
-    set_error('')
-    set_reply('')
-    set_related_sources([])
-    set_typed_length(0)
-    set_arrived(false)
-    trigger_ref.current?.focus({ preventScroll: true })
+    panel_ref.current?.focus({ preventScroll: true })
     const controller = new AbortController()
     request_ref.current = controller
     try {
@@ -120,7 +135,8 @@ export default function MajuAssistant() {
         set_reply('Sócrates viveu em Atenas, na Grécia. Para entender a cidade hoje, vale olhar também para as notícias e o contexto atual.')
         return
       }
-      const data = await chat_request(text, 'web', controller.signal)
+      const context_history = next_history.slice(-6).map(({ question, reply }) => ({ question, reply }))
+      const data = await chat_request(text, 'web', controller.signal, undefined, context_history)
       if (controller.signal.aborted) return
       set_reply(data.reply)
     } catch (error) {
@@ -134,6 +150,8 @@ export default function MajuAssistant() {
 
   async function ask_news() {
     if (!finished || sending || news_open) return
+    keep_compact.current = false
+    follow_thread.current = true
     const controller = new AbortController()
     request_ref.current = controller
     const started = performance.now()
@@ -203,19 +221,25 @@ export default function MajuAssistant() {
   useLayoutEffect(() => {
     const panel = panel_ref.current
     const content = content_ref.current
-    if (!open || !panel || !content) return
-    function resize(entries) {
+    const thread = thread_ref.current
+    const messages = thread?.firstElementChild
+    if (!open || closing || expanded || !panel || !content || !messages) return
+
+    function resize() {
       const style = window.getComputedStyle(panel)
       const spacing = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']
         .reduce((total, property) => total + parseFloat(style[property]), 0)
-      const height = entries?.[0]?.borderBoxSize?.[0]?.blockSize ?? content.offsetHeight
-      panel.style.height = `${height + spacing}px`
+      panel.style.setProperty('--maju-content-height', `${content.offsetHeight + spacing}px`)
+      if (sent_message && !keep_compact.current && messages.offsetHeight > thread.clientHeight + 1) {
+        set_expanded(true)
+      }
     }
     resize()
     const observer = new ResizeObserver(resize)
     observer.observe(content)
+    observer.observe(messages)
     return () => observer.disconnect()
-  }, [open])
+  }, [open, closing, expanded, sent_message])
 
   useEffect(() => {
     if (!sent_message) return
@@ -285,15 +309,15 @@ export default function MajuAssistant() {
       bubble.remove()
       cover.remove()
     }
-  }, [sent_message, open])
+  }, [sent_message, open, expanded])
 
   useEffect(() => {
     if (!open) return
-    trigger_ref.current?.focus({ preventScroll: true })
     function on_key(event) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
         event.preventDefault()
-        close_panel()
+        if (expanded) collapse_panel()
+        else close_panel()
       }
     }
     function on_outside(event) {
@@ -305,12 +329,14 @@ export default function MajuAssistant() {
       document.removeEventListener('keydown', on_key)
       document.removeEventListener('pointerdown', on_outside)
     }
-  }, [open])
+  }, [open, expanded])
 
   useEffect(() => {
     if (!closing) return
     const timer = window.setTimeout(() => {
+      keep_compact.current = false
       set_open(false)
+      set_expanded(false)
       set_closing(false)
     }, 280)
     return () => window.clearTimeout(timer)
@@ -334,64 +360,103 @@ export default function MajuAssistant() {
       {open && (
         <section
           id="maju-panel"
-          className={`maju-panel${sent_message ? ' maju-submitted' : ''}${answering ? ' maju-answering' : ''}${news_open ? ' maju-news-mode' : ''}${closing ? ' maju-panel-closing' : ''}`}
+          className={`maju-panel${sent_message ? ' maju-submitted' : ''}${answering ? ' maju-answering' : ''}${news_open ? ' maju-news-mode' : ''}${expanded ? ' maju-expanded' : ''}${closing ? ' maju-panel-closing' : ''}`}
           ref={panel_ref}
-          role="dialog"
+          role={expanded ? undefined : "dialog"}
+          tabIndex={-1}
           aria-labelledby="maju-title"
           aria-describedby={!sent_message ? 'maju-description' : undefined}
         >
           <div ref={content_ref} className="maju-panel-content">
-            <h2 id="maju-title" className="sr-only">Maju</h2>
-            {sent_message && <p ref={message_ref} className="maju-message maju-sent-message" title={sent_message.text}>{sent_message.text}</p>}
-            <div className="maju-stage">
-              <div className="maju-avatar" aria-hidden="true">
-                <img className="maju-reading-image" src={reading_image} alt="" width="240" height="240" draggable="false" />
-                <img className="maju-thinking-image" src={thinking_image} alt="" width="240" height="240" draggable="false" />
-                <img className="maju-talking-image" src={talking_image} alt="" width="240" height="240" draggable="false" />
-              </div>
-              {!sent_message && <p id="maju-description" className="maju-message maju-description">Tá estudando filosofia? Manda sua dúvida.</p>}
-              <span className="sr-only" role="status">{sent_message && !answering && !error ? 'Pensando…' : finished ? 'Resposta pronta.' : ''}</span>
-              {answering && (
-                <div className={`maju-reply-bubble${!finished ? ' maju-typing' : ''}`}>
-                  <p className="maju-reply" title={finished ? reply : undefined} aria-label="Resposta da Maju">{characters.slice(0, typed_length).join('')}</p>
-                  <p className="sr-only" role="status">{finished ? reply : ''}</p>
-                </div>
-              )}
-              {error && <p className="maju-message maju-error" role="alert">{error}</p>}
+            <div className="maju-panel-heading">
+              <h2 id="maju-title">Maju Assistant</h2>
+              <button
+                type="button"
+                className="maju-expand"
+                aria-label={expanded ? 'Voltar ao painel' : 'Expandir Maju'}
+                aria-pressed={expanded}
+                onClick={() => expanded ? collapse_panel() : set_expanded(true)}
+              >
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d={expanded ? 'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5' : 'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5'} />
+                </svg>
+              </button>
             </div>
-            {news_open && (
-              <div className="maju-news-stage" data-phase={news_phase}>
-                {(news_phase === 'searching' || news_phase === 'leaving') && (
-                  <div className={`maju-search-scene${news_phase === 'leaving' ? ' maju-search-leaving' : ''}`}>
-                    <img src={searching_image} alt="" width="240" height="240" draggable="false" />
-                    <p role="status">Buscando notícias sobre o assunto…</p>
+            <div
+              ref={thread_ref}
+              className="maju-thread"
+              onScroll={event => {
+                const thread = event.currentTarget
+                follow_thread.current = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 48
+              }}
+            >
+              <div className="maju-thread-messages">
+                {history.map((turn, index) => (
+                  <div className="maju-past-turn" key={index}>
+                    <p className="maju-message maju-sent-message">{turn.question}</p>
+                    <div className="maju-reply-bubble"><p className="maju-reply">{turn.reply}</p></div>
+                    {turn.news_reply && <p className="maju-reply maju-past-news">{turn.news_reply}</p>}
+                    {turn.news_error && <p className="maju-error">{turn.news_error}</p>}
+                    {turn.sources.length > 0 && <MajuNewsCard sources={turn.sources} onNavigate={close_panel} />}
+                  </div>
+                ))}
+                {sent_message && <p ref={message_ref} className="maju-message maju-sent-message" title={sent_message.text}>{sent_message.text}</p>}
+                <div className="maju-stage">
+                  <div className="maju-avatar" aria-hidden="true">
+                    <img className="maju-reading-image" src={reading_image} alt="" width="240" height="240" draggable="false" />
+                    <img className="maju-thinking-image" src={thinking_image} alt="" width="240" height="240" draggable="false" />
+                    <img className="maju-talking-image" src={talking_image} alt="" width="240" height="240" draggable="false" />
+                  </div>
+                  {!sent_message && <p id="maju-description" className="maju-message maju-description">Tá estudando filosofia? Manda sua dúvida.</p>}
+                  <span className="sr-only" role="status">{sent_message && !answering && !error ? 'Pensando…' : finished ? 'Resposta pronta.' : ''}</span>
+                  {answering && (
+                    <div className={`maju-reply-bubble${!finished ? ' maju-typing' : ''}`}>
+                      <p className="maju-reply" title={finished ? reply : undefined} aria-label="Resposta da Maju">{characters.slice(0, typed_length).join('')}</p>
+                      <p className="sr-only" role="status">{finished ? reply : ''}</p>
+                    </div>
+                  )}
+                  {error && <p className="maju-message maju-error" role="alert">{error}</p>}
+                </div>
+                {news_open && (
+                  <div className="maju-news-stage" data-phase={news_phase}>
+                    {(news_phase === 'searching' || news_phase === 'leaving') && (
+                      <div className={`maju-search-scene${news_phase === 'leaving' ? ' maju-search-leaving' : ''}`}>
+                        <img src={searching_image} alt="" width="240" height="240" draggable="false" />
+                        <p role="status">Buscando notícias sobre o assunto…</p>
+                      </div>
+                    )}
+                    {news_phase === 'answering' && (
+                      <div className="maju-news-result">
+                        <div className="maju-news-answer">
+                          <img src={talking_image} alt="" width="64" height="64" draggable="false" />
+                          <div className={`maju-news-bubble${!news_finished && news_reply ? ' maju-typing' : ''}`}>
+                            {news_error ? <p className="maju-error" role="alert">{news_error}</p> : (
+                              <>
+                                <p className="maju-reply" title={news_finished ? news_reply : undefined}>{news_characters.slice(0, news_typed_length).join('')}</p>
+                                <p className="sr-only" role="status">{news_finished ? news_reply : ''}</p>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                        {news_finished && related_sources.length > 0 && <MajuNewsCard sources={related_sources} onNavigate={close_panel} />}
+                      </div>
+                    )}
                   </div>
                 )}
-                {news_phase === 'answering' && (
-                  <div className="maju-news-result">
-                    <div className="maju-news-answer">
-                      <img src={talking_image} alt="" width="64" height="64" draggable="false" />
-                      <div className={`maju-news-bubble${!news_finished && news_reply ? ' maju-typing' : ''}`}>
-                        {news_error ? <p className="maju-error" role="alert">{news_error}</p> : (
-                          <>
-                            <p className="maju-reply" title={news_finished ? news_reply : undefined}>{news_characters.slice(0, news_typed_length).join('')}</p>
-                            <p className="sr-only" role="status">{news_finished ? news_reply : ''}</p>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    {news_finished && related_sources.length > 0 && <MajuNewsCard sources={related_sources} onNavigate={close_panel} />}
+                {finished && !news_open && (
+                  <div className="maju-actions">
+                    <button type="button" className="maju-news-action" onClick={ask_news}>Pesquisar notícia relacionada</button>
                   </div>
                 )}
               </div>
-            )}
-            {!sent_message && (
+            </div>
+            {can_write && (
               <form ref={form_ref} className="maju-chat-form" onSubmit={ask_maju}>
                 <input
                   ref={input_ref}
                   type="text"
                   aria-label="Sua pergunta para a Maju"
-                  placeholder="Quem foi Sócrates?"
+                  placeholder={sent_message ? 'Escreva sua pergunta…' : 'Quem foi Sócrates?'}
                   maxLength={500}
                   value={question}
                   onChange={event => set_question(event.target.value)}
@@ -403,13 +468,6 @@ export default function MajuAssistant() {
                 </button>
               </form>
             )}
-            {finished && (
-              <div className={`maju-actions${news_open ? ' maju-actions-single' : ''}`}>
-                {!news_open && <button type="button" className="maju-news-action" onClick={ask_news}>Me dê notícias sobre o assunto</button>}
-                <button type="button" onClick={ask_again}>Perguntar outra coisa</button>
-              </div>
-            )}
-            {error && !finished && <button type="button" className="maju-ask-again" onClick={ask_again}>Tentar de novo</button>}
           </div>
         </section>
       )}
