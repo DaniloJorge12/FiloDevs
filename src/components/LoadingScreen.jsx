@@ -1,18 +1,13 @@
 import { useEffect, useState } from 'react'
+import logo from '../assets/logo.webp'
 
-export default function LoadingScreen({ closing, gif, onMinimumElapsed: on_minimum_elapsed }) {
-  const [image_status, set_image_status] = useState('loading')
+export default function LoadingScreen({ closing, onMinimumElapsed: on_minimum_elapsed }) {
   const [visible, set_visible] = useState(true)
 
   useEffect(() => {
-    if (image_status !== 'loading') {
-      const timer = window.setTimeout(() => on_minimum_elapsed(true), 2000)
-      return () => window.clearTimeout(timer)
-    }
-
-    const fallback = window.setTimeout(() => set_image_status('unavailable'), 4000)
-    return () => window.clearTimeout(fallback)
-  }, [image_status, on_minimum_elapsed])
+    const timer = window.setTimeout(() => on_minimum_elapsed(true), 1720)
+    return () => window.clearTimeout(timer)
+  }, [on_minimum_elapsed])
 
   if (!visible) return null
 
@@ -26,21 +21,20 @@ export default function LoadingScreen({ closing, gif, onMinimumElapsed: on_minim
         if (closing && event.target === event.currentTarget) set_visible(false)
       }}
     >
-      {image_status !== 'ready' && (
-        <span className="loading-brand" aria-hidden="true">
-          FiloDevs
-        </span>
-      )}
-      {image_status !== 'unavailable' && (
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcSet={logo} />
         <img
-          className="loading-gif"
-          src={gif}
+          className="loading-logo"
+          src={`${import.meta.env.BASE_URL}logo-formando.gif`}
           alt=""
-          hidden={image_status !== 'ready'}
-          onLoad={() => set_image_status('ready')}
-          onError={() => set_image_status('unavailable')}
+          width="240"
+          height="240"
+          fetchPriority="high"
+          onError={(event) => {
+            if (event.currentTarget.src !== new URL(logo, window.location.href).href) event.currentTarget.src = logo
+          }}
         />
-      )}
+      </picture>
     </div>
   )
 }

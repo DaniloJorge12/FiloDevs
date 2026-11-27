@@ -1,7 +1,7 @@
 import ActionIcon from './ActionIcon.jsx'
 import SiteLink from './SiteLink.jsx'
-import girl_figure from '../assets/menina-estudada.png'
-import studying_figure from '../assets/card-estudar.webp'
+import girl_figure from '../assets/menina-estudada.webp'
+import studying_figure from '../assets/card-estudar-leve.webp'
 import debating_figure from '../assets/card-debates.webp'
 import news_figure from '../assets/card-noticias.webp'
 
@@ -17,7 +17,7 @@ export default function StudySections({ ethics, debate, onOpen: on_open }) {
       <section className="highlights" aria-label="Destaques">
         <article className="lesson-highlight">
           <div className="lesson-portrait">
-            <img src={girl_figure} alt="" loading="lazy" />
+            <img src={girl_figure} alt="" />
           </div>
           <div className="lesson-highlight-copy">
             <p className="eyebrow">{ethics.category}</p>
@@ -44,7 +44,7 @@ export default function StudySections({ ethics, debate, onOpen: on_open }) {
         {shortcuts.map(([title, description, to, figure, class_name]) => (
           <SiteLink className={`track ${class_name}`} to={to} key={to}>
             <span className="track-art">
-              <img className="track-figure" src={figure} alt="" loading="lazy" draggable="false" />
+              <img className="track-figure" src={figure} alt="" draggable="false" />
             </span>
             <span className="track-content">
               <span>

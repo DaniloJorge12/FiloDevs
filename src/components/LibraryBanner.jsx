@@ -26,7 +26,7 @@ export default function LibraryBanner() {
     <section className="library-banner" ref={banner_ref} aria-labelledby="library-title">
       <div className="library-banner-copy">
         <h1 id="library-title">Biblioteca</h1>
-        <p>Escolha uma área e descubra como suas ideias aparecem no dia a dia.</p>
+        <p>Encontre obras, explore conceitos e descubra como as ideias aparecem no dia a dia.</p>
       </div>
       <img className="library-book" src={book} alt="" />
     </section>

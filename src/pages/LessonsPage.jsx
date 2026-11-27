@@ -39,26 +39,22 @@ function LessonPlayer({ lesson, gif }) {
   )
 }
 
-export default function LessonsPage({ loadLessons: load_lessons, gif }) {
-  const [lessons, set_lessons] = useState(null)
+export default function LessonsPage({ initialLessons: initial_lessons, loadLessons: load_lessons, gif }) {
+  const [lessons, set_lessons] = useState(initial_lessons)
   const [selected_id, set_selected_id] = useState(null)
   const [failed, set_failed] = useState(false)
   const shelf = useRef(null)
 
   useEffect(() => {
+    if (initial_lessons) return
     let active = true
-    const started_at = performance.now()
-    let timer
 
     async function load() {
       try {
         const items = await load_lessons()
         if (!active) return
         await preloadImages(items.map((lesson) => lesson.image))
-        if (active) {
-          const remaining = Math.max(0, 320 - (performance.now() - started_at))
-          timer = window.setTimeout(() => set_lessons(items), remaining)
-        }
+        if (active) set_lessons(items)
       } catch {
         if (active) set_failed(true)
       }
@@ -67,9 +63,8 @@ export default function LessonsPage({ loadLessons: load_lessons, gif }) {
     load()
     return () => {
       active = false
-      window.clearTimeout(timer)
     }
-  }, [load_lessons])
+  }, [initial_lessons, load_lessons])
 
   const selected = lessons?.find((lesson) => lesson.id === selected_id) ?? lessons?.[0]
 

@@ -22,10 +22,11 @@
   height: 100%;
   object-fit: contain;
   pointer-events: none;
-  transition: opacity 220ms ease, transform 220ms ease;
+  transition: opacity 220ms ease;
 }
 
 .maju-close {
+  position: relative;
   display: inline-grid;
   width: 36px;
   height: 36px;
@@ -35,20 +36,30 @@
   color: var(--plum);
   font-size: 26px;
   line-height: 1;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 220ms ease;
 }
+
+.maju-trigger-open img { opacity: 0; }
+.maju-trigger-open .maju-close { opacity: 1; }
 
 .maju-trigger:hover .maju-close { background: #e1d0ea; }
 
 .maju-trigger:focus-visible {
-  outline: 2px solid var(--plum);
-  outline-offset: -2px;
+  outline: none;
   filter: none;
+  text-decoration: none;
 }
+
+.maju-trigger:focus-visible:not(.maju-trigger-open) img { filter: drop-shadow(0 0 3px #9c72b4); }
+.maju-trigger-open:focus-visible .maju-close { box-shadow: 0 0 0 3px #9c72b440; }
 
 .header-area:has(.maju-panel) { z-index: 9; }
 .header-area:has(.maju-panel) .site-header { transform: none; }
 
 .maju-panel {
+  --maju-avatar-size: min(180px, 26dvh);
   position: absolute;
   top: 100%;
   right: 0;
@@ -68,38 +79,65 @@
   color: var(--ink);
   transform-origin: top right;
   animation: maju-unfold 320ms cubic-bezier(.22, .68, .24, 1) both;
+  transition: height 360ms cubic-bezier(.22, .68, .24, 1);
+}
+
+.maju-panel-content {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-height: 0;
+  max-height: calc(100dvh - var(--header-height) - 38px);
+}
+
+.maju-stage {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-top: calc(var(--maju-avatar-size) + 8px);
 }
 
 .maju-avatar {
-  position: relative;
-  flex: 0 0 auto;
-  width: clamp(56px, 22dvh, 154px);
-  margin-inline: auto;
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: var(--maju-avatar-size);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  transition: left 420ms ease, width 420ms ease, transform 420ms ease;
 }
 
 .maju-avatar img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.maju-avatar .maju-thinking-image {
   position: absolute;
-  top: 0;
-  right: -28%;
-  width: 65%;
-  opacity: 0;
-  transform: translateY(20px) scale(.92);
-  transition: opacity 260ms ease, transform 320ms cubic-bezier(.22, .68, .24, 1);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity 260ms ease;
 }
 
-.maju-thinking .maju-thinking-image {
+.maju-thinking-image, .maju-talking-image { opacity: 0; }
+.maju-submitted .maju-reading-image { opacity: 0; }
+.maju-submitted:not(.maju-answering) .maju-thinking-image {
   opacity: 1;
-  transform: translateY(-8%) scale(1);
+  transition-delay: 380ms;
+}
+.maju-answering .maju-talking-image { opacity: 1; }
+.maju-answering .maju-stage {
+  min-height: 72px;
+  padding-top: 0;
+}
+.maju-answering .maju-avatar {
+  left: 0;
+  width: 64px;
+  transform: translateX(0);
 }
 
 .maju-description {
-  flex: 0 0 auto;
+  margin-bottom: 2px;
   text-align: center;
 }
 
@@ -109,6 +147,8 @@
   font-size: 15px;
   line-height: 1.55;
 }
+
+.maju-description { margin-top: 4px; }
 
 .maju-panel-closing {
   pointer-events: none;
@@ -132,6 +172,7 @@
     top: 46px;
     max-height: calc(100dvh - 54px);
   }
+  .maju-panel-content { max-height: calc(100dvh - 84px); }
 }
 
 .maju-chat-form {
@@ -177,25 +218,6 @@
 .maju-chat-form button:disabled { opacity: .6; cursor: default; }
 .maju-chat-form button:focus-visible { outline: 2px solid #9c72b4; outline-offset: 2px; }
 
-.maju-conversation {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 420ms cubic-bezier(.22, .68, .24, 1);
-}
-
-.maju-conversation-expanded { max-height: min(210px, 34dvh); }
-
-.maju-conversation-body {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
 .maju-sent-message {
   flex: 0 0 auto;
   align-self: flex-end;
@@ -206,24 +228,151 @@
   color: var(--ink);
   font-size: 16px;
   overflow-wrap: anywhere;
+  margin: 0 0 16px;
+  max-height: min(96px, 20dvh);
+  overflow-y: auto;
 }
 
 .maju-message-flight {
   position: absolute;
   z-index: 1;
   margin: 0;
+  max-height: none;
   pointer-events: none;
 }
 
-.maju-reply { white-space: pre-wrap; overflow-wrap: anywhere; }
-.maju-reply:empty { margin: 0; }
-.maju-error { color: #8d253f; }
+.maju-input-cover {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  border: 1px solid #d8c6e1;
+  border-radius: 14px;
+  background: #fffaf8;
+}
+
+.maju-reply-bubble {
+  position: relative;
+  display: flex;
+  min-height: 64px;
+  margin: 8px 0 0 78px;
+  padding: 12px 14px;
+  border: 1px solid #e4d6ec;
+  border-radius: 4px 16px 16px;
+  background: #fffaf8;
+  box-shadow: 0 3px 12px #30213e08;
+  animation: maju-reply-appear 260ms 320ms ease both;
+}
+
+.maju-reply-bubble::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 16px;
+  width: 10px;
+  height: 10px;
+  background: #fffaf8;
+  border-left: 1px solid #e4d6ec;
+  border-bottom: 1px solid #e4d6ec;
+  transform: rotate(45deg);
+}
+
+.maju-reply {
+  margin: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.maju-typing .maju-reply::after {
+  content: '';
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 3px;
+  vertical-align: -.12em;
+  background: #9c72b4;
+  animation: maju-caret 800ms steps(1) infinite;
+}
+
+.maju-ask-again {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  margin-top: 12px;
+  padding: 4px 0;
+  background: transparent;
+  color: var(--plum);
+  font-size: 13px;
+  font-weight: 400;
+  animation: maju-reply-appear 220ms ease both;
+}
+
+.maju-ask-again:hover { text-decoration: underline; }
+.maju-ask-again:focus-visible { outline: 2px solid #9c72b4; outline-offset: 4px; }
+.maju-error { color: #8d253f; margin-bottom: 8px; }
+
+.maju-news {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-top: 14px;
+  animation: maju-reply-appear 260ms ease both;
+}
+
+.maju-news-intro {
+  margin-bottom: 9px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.maju-news-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 14px;
+  border: 1px solid #d8c6e1;
+  border-radius: 12px;
+  background: #fffaf8;
+  color: var(--plum);
+  text-decoration: none;
+  transition: background-color 180ms ease, border-color 180ms ease;
+}
+
+.maju-news-card strong {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.maju-news-card svg { flex: 0 0 18px; width: 18px; height: 18px; }
+.maju-news-card:hover { background: #f2e8f7; border-color: #bba0cc; }
+.maju-news-card:focus-visible { outline: 2px solid #9c72b4; outline-offset: -3px; }
+.maju-news-preview { display: block; margin-bottom: 5px; color: var(--muted); font-size: 11px; }
+
+@keyframes maju-reply-appear {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes maju-caret {
+  50% { opacity: 0; }
+}
 
 @media (max-height: 430px) {
   .maju-description { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .maju-panel, .maju-panel-closing { animation-duration: 1ms; }
-  .maju-avatar .maju-thinking-image, .maju-conversation { transition: none; }
+  .maju-panel, .maju-panel-closing, .maju-reply-bubble, .maju-ask-again, .maju-news { animation-duration: 1ms; animation-delay: 0ms; }
+  .maju-panel, .maju-trigger img, .maju-close, .maju-avatar, .maju-avatar img, .maju-news-card { transition: none; }
+  .maju-typing .maju-reply::after { animation: none; }
 }

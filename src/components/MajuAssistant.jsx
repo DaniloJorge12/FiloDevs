@@ -1,64 +1,171 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import reading_image from '../assets/maju-folheando.gif'
+import thinking_image from '../assets/maju-pensando-lendo.gif'
+import talking_image from '../assets/maju-falando.gif'
+import MajuNewsCard from './MajuNewsCard.jsx'
 
 export default function MajuAssistant() {
   const trigger_ref = useRef(null)
   const panel_ref = useRef(null)
+  const content_ref = useRef(null)
   const input_ref = useRef(null)
+  const form_ref = useRef(null)
   const message_ref = useRef(null)
+  const reply_ref = useRef(null)
+  const request_ref = useRef(null)
+  const animated_message_ref = useRef(null)
+  const [open, set_open] = useState(false)
+  const [closing, set_closing] = useState(false)
+  const [question, set_question] = useState('')
+  const [sent_message, set_sent_message] = useState(null)
+  const [reply, set_reply] = useState('')
+  const [related_news, set_related_news] = useState(null)
+  const [typed_length, set_typed_length] = useState(0)
+  const [error, set_error] = useState('')
+  const [sending, set_sending] = useState(false)
+  const [arrived, set_arrived] = useState(false)
+  const answering = Boolean(reply && arrived)
+  const characters = Array.from(reply)
+  const finished = answering && typed_length >= characters.length
+
   function close_panel() {
     trigger_ref.current?.focus({ preventScroll: true })
     set_closing(true)
   }
 
-  const [open, set_open] = useState(false)
-  const [closing, set_closing] = useState(false)
-
-  const [question, set_question] = useState('')
-  const [sent_message, set_sent_message] = useState(null)
-  const [reply, set_reply] = useState('')
-  const [error, set_error] = useState('')
-  const [sending, set_sending] = useState(false)
+  function ask_again() {
+    set_sent_message(null)
+    set_reply('')
+    set_related_news(null)
+    set_typed_length(0)
+    set_error('')
+    set_arrived(false)
+    window.requestAnimationFrame(() => input_ref.current?.focus({ preventScroll: true }))
+  }
 
   async function ask_maju(event) {
     event.preventDefault()
     const text = question.trim()
-    if (!text || sending) return
-    set_sent_message({ text, origin: input_ref.current.getBoundingClientRect() })
+    if (!text || sending || sent_message) return
+    set_sent_message({ text, origin: input_ref.current.getBoundingClientRect(), form: form_ref.current.getBoundingClientRect() })
     set_question('')
     set_sending(true)
     set_error('')
     set_reply('')
-
+    set_related_news(null)
+    set_typed_length(0)
+    set_arrived(false)
+    trigger_ref.current?.focus({ preventScroll: true })
+    const controller = new AbortController()
+    request_ref.current = controller
     try {
+      const command = text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR')
+      if (/^teste(?: de)? noticia$/.test(command)) {
+        await new Promise(resolve => window.setTimeout(resolve, 1200))
+        if (controller.signal.aborted) return
+        set_reply('Sócrates viveu em Atenas, na Grécia. Para entender a cidade hoje, vale olhar também para as notícias e o contexto atual.')
+        set_related_news({
+          title: 'Como a filosofia aparece no nosso dia a dia',
+          to: '/noticias',
+          preview: true,
+        })
+        return
+      }
       const response = await fetch(`${import.meta.env.BASE_URL}api/maju-chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: text }),
+        signal: controller.signal,
       })
       const data = await response.json()
-      if (!response.ok) {
+      if (!response.ok || typeof data.reply !== 'string' || !data.reply.trim()) {
         set_question(text)
-        set_error(data.error || 'Não consegui falar com a Maju.')
+        set_error(data.error || 'Não consegui falar com a Maju. Tenta de novo?')
         return
       }
       set_reply(data.reply)
+      if (typeof data.news?.title === 'string' && typeof data.news?.url === 'string') {
+        try {
+          const url = new URL(data.news.url)
+          if (['https:', 'http:'].includes(url.protocol) && !url.username && !url.password) {
+            set_related_news({ title: data.news.title, url: url.href })
+          }
+        } catch {
+          set_related_news(null)
+        }
+      }
     } catch {
+      if (controller.signal.aborted) return
       set_question(text)
       set_error('A Maju não respondeu. Tenta de novo?')
     } finally {
-      set_sending(false)
+      if (!controller.signal.aborted) set_sending(false)
     }
   }
 
-  useLayoutEffect(() => {
-    const origin = sent_message?.origin
-    const message = message_ref.current
-    if (!origin || !message) return
-    message.parentElement.scrollTop = 0
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  useEffect(() => () => request_ref.current?.abort(), [])
 
-    const destination = message.getBoundingClientRect()
+  useLayoutEffect(() => {
     const panel = panel_ref.current
+    const content = content_ref.current
+    if (!open || !panel || !content) return
+    function resize(entries) {
+      const style = window.getComputedStyle(panel)
+      const spacing = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth']
+        .reduce((total, property) => total + parseFloat(style[property]), 0)
+      const height = entries?.[0]?.borderBoxSize?.[0]?.blockSize ?? content.offsetHeight
+      panel.style.height = `${height + spacing}px`
+    }
+    resize()
+    const observer = new ResizeObserver(resize)
+    observer.observe(content)
+    return () => observer.disconnect()
+  }, [open])
+
+  useEffect(() => {
+    if (!sent_message) return
+    const timer = window.setTimeout(() => set_arrived(true), 900)
+    return () => window.clearTimeout(timer)
+  }, [sent_message])
+
+  useEffect(() => {
+    if (!answering || !open) return
+    const length = Array.from(reply).length
+    const reduced_motion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    let interval
+    const timer = window.setTimeout(() => {
+      if (reduced_motion) {
+        set_typed_length(length)
+        return
+      }
+      interval = window.setInterval(() => {
+        set_typed_length(current => {
+          const next = Math.min(current + 2, length)
+          if (next === length) window.clearInterval(interval)
+          return next
+        })
+      }, 24)
+    }, reduced_motion ? 0 : 420)
+    return () => {
+      window.clearTimeout(timer)
+      window.clearInterval(interval)
+    }
+  }, [answering, reply, open])
+
+  useLayoutEffect(() => {
+    const element = reply_ref.current
+    if (element) element.scrollTop = element.scrollHeight
+  }, [typed_length])
+
+  useLayoutEffect(() => {
+    const message = message_ref.current
+    const panel = panel_ref.current
+    if (!sent_message || !message || !panel || !open) return
+    if (animated_message_ref.current === sent_message) return
+    animated_message_ref.current = sent_message
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const origin = sent_message.origin
+    const destination = message.getBoundingClientRect()
     const bounds = panel.getBoundingClientRect()
     const bubble = message.cloneNode(true)
     bubble.setAttribute('aria-hidden', 'true')
@@ -66,26 +173,29 @@ export default function MajuAssistant() {
     bubble.style.left = `${destination.left - bounds.left - panel.clientLeft}px`
     bubble.style.top = `${destination.top - bounds.top - panel.clientTop}px`
     bubble.style.width = `${destination.width}px`
-    bubble.style.height = `${destination.height}px`
-    panel.append(bubble)
-
-    const reveal = message.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: 420, easing: 'steps(1, end)',
-    })
+    const cover = document.createElement('div')
+    cover.className = 'maju-input-cover'
+    cover.style.left = `${sent_message.form.left - bounds.left - panel.clientLeft}px`
+    cover.style.top = `${sent_message.form.top - bounds.top - panel.clientTop}px`
+    cover.style.width = `${sent_message.form.width}px`
+    cover.style.height = `${sent_message.form.height}px`
+    panel.append(bubble, cover)
+    const reveal = message.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 720, easing: 'steps(1, end)' })
     const flight = bubble.animate([
-      {
-        transform: `translate(${origin.left - destination.left}px, ${origin.top - destination.top}px)`,
-        backgroundColor: '#fffaf8',
-      },
-      { transform: 'translate(0, 0)' },
-    ], { duration: 420, easing: 'cubic-bezier(.22, .68, .24, 1)' })
-    flight.onfinish = () => bubble.remove()
+      { transform: `translate(${origin.left - destination.left}px, ${origin.top - destination.top + 14}px)`, opacity: 0 },
+      { opacity: 1, offset: .18 },
+      { transform: 'translate(0, 0)', opacity: 1 },
+    ], { duration: 720, easing: 'cubic-bezier(.22, .68, .24, 1)' })
+    const fade = cover.animate([{ opacity: 1 }, { opacity: 1, offset: .35 }, { opacity: 0 }], { duration: 720 })
+    flight.onfinish = () => { bubble.remove(); cover.remove() }
     return () => {
       flight.cancel()
       reveal.cancel()
+      fade.cancel()
       bubble.remove()
+      cover.remove()
     }
-  }, [sent_message])
+  }, [sent_message, open])
 
   useEffect(() => {
     if (!open) return
@@ -119,62 +229,67 @@ export default function MajuAssistant() {
   return (
     <>
       <button
-        className="maju-trigger"
+        className={`maju-trigger${open && !closing ? ' maju-trigger-open' : ''}`}
         ref={trigger_ref}
         type="button"
         aria-label={open ? 'Fechar Maju' : 'Abrir Maju'}
         aria-haspopup="dialog"
         aria-controls="maju-panel"
         aria-expanded={open}
-        onClick={() => open ? close_panel() : set_open(true)}
+        onClick={() => closing ? set_closing(false) : open ? close_panel() : set_open(true)}
       >
-        {open ? (
-          <span className="maju-close" aria-hidden="true">×</span>
-        ) : (
-          <img src={`${import.meta.env.BASE_URL}maju-folheando.gif`} alt="" width="360" height="360" draggable="false" />
-        )}
+        <img src={reading_image} alt="" width="240" height="240" draggable="false" />
+        <span className="maju-close" aria-hidden="true">×</span>
       </button>
       {open && (
         <section
           id="maju-panel"
-          className={`maju-panel${closing ? ' maju-panel-closing' : ''}`}
+          className={`maju-panel${sent_message ? ' maju-submitted' : ''}${answering ? ' maju-answering' : ''}${closing ? ' maju-panel-closing' : ''}`}
           ref={panel_ref}
           role="dialog"
           aria-labelledby="maju-title"
-          aria-describedby="maju-description"
+          aria-describedby={!sent_message ? 'maju-description' : undefined}
         >
-          <h2 id="maju-title" className="sr-only">Maju</h2>
-          <div className={`maju-avatar${sending ? ' maju-thinking' : ''}`}>
-            <img src={`${import.meta.env.BASE_URL}maju-folheando.gif`} alt="" width="360" height="360" draggable="false" />
-            <img className="maju-thinking-image" src={`${import.meta.env.BASE_URL}maju-pensando-lendo.gif`} alt="" width="360" height="360" draggable="false" />
-          </div>
-          <p id="maju-description" className="maju-message maju-description">Tá estudando filosofia? Manda sua dúvida.</p>
-          <div className={`maju-conversation${sent_message ? ' maju-conversation-expanded' : ''}`}>
-            <div className="maju-conversation-body" tabIndex={sent_message ? 0 : undefined} aria-label="Conversa com a Maju" role="region">
-              {sent_message && (
-                <p ref={message_ref} className="maju-message maju-sent-message">{sent_message.text}</p>
+          <div ref={content_ref} className="maju-panel-content">
+            <h2 id="maju-title" className="sr-only">Maju</h2>
+            {sent_message && <p ref={message_ref} className="maju-message maju-sent-message" tabIndex={0}>{sent_message.text}</p>}
+            <div className="maju-stage">
+              <div className="maju-avatar" aria-hidden="true">
+                <img className="maju-reading-image" src={reading_image} alt="" width="240" height="240" draggable="false" />
+                <img className="maju-thinking-image" src={thinking_image} alt="" width="240" height="240" draggable="false" />
+                <img className="maju-talking-image" src={talking_image} alt="" width="240" height="240" draggable="false" />
+              </div>
+              {!sent_message && <p id="maju-description" className="maju-message maju-description">Tá estudando filosofia? Manda sua dúvida.</p>}
+              <span className="sr-only" role="status">{sent_message && !answering && !error ? 'Pensando…' : finished ? 'Resposta pronta.' : ''}</span>
+              {answering && (
+                <div className={`maju-reply-bubble${!finished ? ' maju-typing' : ''}`}>
+                  <p ref={reply_ref} className="maju-reply" tabIndex={0} aria-label="Resposta da Maju">{characters.slice(0, typed_length).join('')}</p>
+                  <p className="sr-only" role="status">{finished ? reply : ''}</p>
+                </div>
               )}
-              <p className="maju-message maju-reply" role="status">{sending ? 'Pensando…' : reply}</p>
               {error && <p className="maju-message maju-error" role="alert">{error}</p>}
             </div>
+            {finished && related_news && <MajuNewsCard article={related_news} onNavigate={close_panel} />}
+            {!sent_message && (
+              <form ref={form_ref} className="maju-chat-form" onSubmit={ask_maju}>
+                <input
+                  ref={input_ref}
+                  type="text"
+                  aria-label="Sua pergunta para a Maju"
+                  placeholder="Quem foi Sócrates?"
+                  maxLength={500}
+                  value={question}
+                  onChange={event => set_question(event.target.value)}
+                />
+                <button type="submit" aria-label="Enviar" disabled={sending || !question.trim()}>
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 19V5m-6 6 6-6 6 6" />
+                  </svg>
+                </button>
+              </form>
+            )}
+            {(finished || error) && <button type="button" className="maju-ask-again" onClick={ask_again}>{error ? 'Tentar de novo' : 'Perguntar outra coisa'}</button>}
           </div>
-          <form className="maju-chat-form" onSubmit={ask_maju}>
-            <input
-              ref={input_ref}
-              type="text"
-              aria-label="Sua pergunta para a Maju"
-              placeholder="Quem foi Sócrates?"
-              maxLength={500}
-              value={question}
-              readOnly={sending}
-              onChange={event => set_question(event.target.value)}
-            />
-            <button type="submit" aria-label="Enviar" disabled={sending || !question.trim()}>
-              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 19V5m-6 6 6-6 6 6" />
-              </svg>
-            </button>
-          </form>
         </section>
       )}
     </>

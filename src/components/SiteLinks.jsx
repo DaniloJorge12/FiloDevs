@@ -2,12 +2,12 @@ import SiteLink from './SiteLink.jsx'
 
 const links = [
   ['inicio', 'Início'],
+  ['explorar', 'Explorar'],
   ['noticias', 'Notícias'],
   ['biblioteca', 'Biblioteca'],
   ['debate', 'Debate'],
   ['simulado', 'Simulado'],
   ['aulas', 'Aulas'],
-  ['explorar', 'Explorar'],
 ]
 
 export default function SiteLinks({ page, label }) {

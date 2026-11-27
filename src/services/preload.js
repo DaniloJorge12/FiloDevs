@@ -1,26 +1,52 @@
-import hero_background from '../assets/banner-fundo.png'
+import hero_background from '../assets/banner-fundo.webp'
+import hero_portrait from '../assets/banner-danpro.webp'
+import girl_figure from '../assets/menina-estudada.webp'
+import studying_figure from '../assets/card-estudar-leve.webp'
+import debating_figure from '../assets/card-debates.webp'
+import news_figure from '../assets/card-noticias.webp'
 import library_cover from '../assets/estante.webp'
 import library_book from '../assets/livro.webp'
-import hero_portrait from '../assets/banner-danpro.png'
+import connection_background from '../assets/connection-background.webp'
+import logo from '../assets/logo.webp'
+import reading_image from '../assets/maju-folheando.gif'
+import thinking_image from '../assets/maju-pensando-lendo.gif'
+import talking_image from '../assets/maju-falando.gif'
 
-export function preloadCatalogImages({ library }) {
-  const urls = new Set([
+const pending_images = new Map()
+
+export function preloadCatalogImages({ library, lessons }) {
+  return preloadImages([
     hero_background,
     hero_portrait,
+    girl_figure,
+    studying_figure,
+    debating_figure,
+    news_figure,
     library_cover,
     library_book,
-    ...(library ?? []).map((subject) => subject.image),
+    connection_background,
+    logo,
+    reading_image,
+    thinking_image,
+    talking_image,
+    ...(library ?? []).map(subject => subject.image),
+    ...(lessons ?? []).map(lesson => lesson.image),
   ])
-
-  return preloadImages(urls)
 }
 
 export function preloadImages(urls) {
   return Promise.allSettled(
-    [...urls].filter(Boolean).map((url) => {
-      const image = new Image()
-      image.src = url
-      return image.decode()
+    [...new Set(urls)].filter(Boolean).map(url => {
+      if (!pending_images.has(url)) {
+        const image = new Image()
+        image.src = url
+        const ready = image.decode().catch(error => {
+          pending_images.delete(url)
+          throw error
+        })
+        pending_images.set(url, ready)
+      }
+      return pending_images.get(url)
     }),
   )
 }

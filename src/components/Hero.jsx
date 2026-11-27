@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import portrait from '../assets/banner-danpro.png'
+import portrait from '../assets/banner-danpro.webp'
 
 export default function Hero({ active }) {
   const hero_ref = useRef(null)

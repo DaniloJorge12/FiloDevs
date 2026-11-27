@@ -29,7 +29,7 @@ export default function ArticleContent({ content, heading: Heading, titleId: tit
       ))}
       {source_url && (
         <a className="text-link reading-source" href={source_url} target="_blank" rel="noopener noreferrer">
-          Abrir notícia original <ActionIcon />
+          {content.sourceLabel || 'Abrir notícia original'} <ActionIcon />
         </a>
       )}
     </>

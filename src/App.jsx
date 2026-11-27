@@ -13,6 +13,7 @@ import ExplorePage from './pages/ExplorePage.jsx'
 import DebatePage from './pages/DebatePage.jsx'
 import QuizPage from './pages/QuizPage.jsx'
 import LessonsPage from './pages/LessonsPage.jsx'
+import PhilosophersPage from './pages/PhilosophersPage.jsx'
 import { getCurrentPath, newsPath } from './services/navigation.js'
 import { getExplore, getHome, getLessons, getLibrary, getNews } from './services/content.js'
 import { preloadCatalogImages } from './services/preload.js'
@@ -24,9 +25,11 @@ const page_titles = {
   aulas: 'Aulas',
   debate: 'Debate',
   simulado: 'Simulado',
+  filosofos: 'Filósofos',
 }
 
-const page_order = ['inicio', 'noticias', 'biblioteca', 'debate', 'simulado', 'aulas', 'explorar']
+const page_order = ['inicio', 'explorar', 'noticias', 'biblioteca', 'filosofos', 'debate', 'simulado', 'aulas']
+const loading_gif = `${import.meta.env.BASE_URL}logo-formando.gif`
 
 function page_index(path) {
   return Math.max(0, page_order.indexOf(path.split('/')[1]))
@@ -40,7 +43,6 @@ export default function App() {
   const [path, set_path] = useState(getCurrentPath)
   const current_path = useRef(path)
   const [transition, set_transition] = useState(null)
-  const [gif] = useState(() => `${import.meta.env.BASE_URL}loading-${Math.floor(Math.random() * 5) + 1}.gif`)
   const [reading, set_reading] = useState(null)
   const [route, subject_id] = path.slice(1).split('/')
   const page = Object.hasOwn(page_titles, route) ? route : 'inicio'
@@ -116,11 +118,11 @@ export default function App() {
   useEffect(() => {
     let active = true
 
-    Promise.allSettled([getHome(), getLibrary(), getExplore()]).then(async (results) => {
+    Promise.allSettled([getHome(), getLibrary(), getExplore(), getLessons()]).then(async (results) => {
       if (!active) return
 
-      const [home, library, explore] = results.map((result) => (result.status === 'fulfilled' ? result.value : null))
-      const next_catalog = { home, library, explore }
+      const [home, library, explore, lessons] = results.map((result) => (result.status === 'fulfilled' ? result.value : null))
+      const next_catalog = { home, library, explore, lessons }
 
       await preloadCatalogImages(next_catalog)
       if (active) set_catalog(next_catalog)
@@ -163,7 +165,7 @@ export default function App() {
 
   return (
     <>
-      <LoadingScreen closing={!loading} gif={gif} onMinimumElapsed={set_minimum_elapsed} />
+      <LoadingScreen closing={!loading} onMinimumElapsed={set_minimum_elapsed} />
       {!loading && (
         <div
           id="inicio"
@@ -192,19 +194,21 @@ export default function App() {
           {page === 'noticias' && (article_route ? (
             <ArticlePage key={path} article={article} pending={news === undefined} error={news === null} onRetry={retry_news} />
           ) : (
-            <NewsPage initialResult={news} onNewsLoaded={set_news} onRetry={retry_news} gif={gif} />
+            <NewsPage initialResult={news} onNewsLoaded={set_news} onRetry={retry_news} gif={loading_gif} />
           ))}
           {page === 'biblioteca' && (
             <LibraryPage
               subjects={catalog.library}
               subjectId={subject_id}
               articles={news?.articles ?? []}
+              onOpen={set_reading}
             />
           )}
           {page === 'debate' && <DebatePage article={news?.featured} />}
           {page === 'simulado' && <QuizPage />}
-          {page === 'explorar' && <ExplorePage sections={catalog.explore} />}
-          {page === 'aulas' && <LessonsPage loadLessons={getLessons} gif={gif} />}
+          {page === 'explorar' && <ExplorePage sections={catalog.explore} news={news} />}
+          {page === 'filosofos' && <PhilosophersPage onOpen={set_reading} />}
+          {page === 'aulas' && <LessonsPage initialLessons={catalog.lessons} loadLessons={getLessons} gif={loading_gif} />}
           {page !== 'aulas' && <Footer />}
         </div>
       )}

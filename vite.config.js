@@ -1,6 +1,15 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv } from 'vite'
 import maju_chat from './api/maju-chat.js'
+import { Agent } from 'node:https'
+import tls from 'node:tls'
+
+const backend_agent = new Agent({
+  ca: [
+    ...(tls.getCACertificates?.('default') ?? tls.rootCertificates),
+    ...(tls.getCACertificates?.('system') ?? []),
+  ],
+})
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -19,9 +28,10 @@ export default defineConfig(({ mode }) => ({
   ],
   server: {
     proxy: {
-      '/api/noticias': {
+      '^/api/(noticias|filosofos|obras)(?:/|\\?|$)': {
         target: 'https://filodevs-backend.onrender.com',
         changeOrigin: true,
+        agent: backend_agent,
       },
     },
   },
