@@ -23,21 +23,44 @@ export default function PhilosophersPage({ onOpen: on_open }) {
     return (!school || person.school === school) && (!period || person.period === period) && terms.every(term => text.includes(term))
   }).sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'))
 
+  const featured = !terms.length && !school && !period
+    ? people.find(person => normalize(person.title) === 'rene descartes')
+      ?? people.find(person => person.image && person.description)
+      ?? people[0]
+    : null
+
   return (
     <main className="container editorial-page philosophers-page thinkers-page">
-      <SiteLink className="text-link back-link" to="/explorar"><ActionIcon name="left" /> Explorar</SiteLink>
-      <h1>Filósofos</h1>
-      <div className="catalog-controls">
-        <input type="search" aria-label="Buscar filósofos" placeholder="Buscar filósofo" value={query} onChange={event => set_query(event.target.value)} />
-        <select aria-label="Corrente filosófica" value={school} onChange={event => set_school(event.target.value)}>
-          <option value="">Todas as correntes</option>
-          {schools.map(value => <option key={value}>{value}</option>)}
-        </select>
-        <select aria-label="Período histórico" value={period} onChange={event => set_period(event.target.value)}>
-          <option value="">Todos os períodos</option>
-          {periods.map(value => <option key={value}>{value}</option>)}
-        </select>
+      <div className="thinkers-heading">
+        <SiteLink className="text-link back-link" to="/explorar"><ActionIcon name="left" /> Explorar</SiteLink>
+        <h1>Filósofos</h1>
+        <p className="thinkers-intro">Explore pensadores por corrente, período e ideias.</p>
+        <div className="catalog-controls">
+          <input type="search" aria-label="Buscar filósofos" placeholder="Buscar filósofo" value={query} onChange={event => set_query(event.target.value)} />
+          <select aria-label="Corrente filosófica" value={school} onChange={event => set_school(event.target.value)}>
+            <option value="">Todas as correntes</option>
+            {schools.map(value => <option key={value}>{value}</option>)}
+          </select>
+          <select aria-label="Período histórico" value={period} onChange={event => set_period(event.target.value)}>
+            <option value="">Todos os períodos</option>
+            {periods.map(value => <option key={value}>{value}</option>)}
+          </select>
+        </div>
       </div>
+      {featured && (
+        <section className="thinker-feature" aria-labelledby="thinker-feature-title">
+          <CatalogImage item={featured} type="portrait" />
+          <div className="thinker-feature-copy">
+            <p className="eyebrow">Filósofo em destaque</p>
+            <h2 id="thinker-feature-title">{featured.title}</h2>
+            <p className="thinker-feature-details">{[featured.school || featured.period, featured.years].filter(Boolean).join(' · ')}</p>
+            {featured.description && <p className="thinker-feature-description">{featured.description}</p>}
+            <button type="button" className="thinker-feature-link" onClick={() => on_open(featured)}>
+              Ver perfil <ActionIcon />
+            </button>
+          </div>
+        </section>
+      )}
       <CollectionStatus items={items} error={error} onRetry={retry} name="filósofos" />
       {items?.length > 0 && people.length === 0 && <p className="catalog-status" role="status">Nenhum filósofo encontrado.</p>}
       <div className="thinker-grid">

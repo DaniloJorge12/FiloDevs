@@ -20,6 +20,8 @@
 }
 
 .explore-destination {
+  --card-padding: clamp(18px, 4vw, 44px);
+  --card-title-size: clamp(27px, 5vw, 58px);
   position: relative;
   isolation: isolate;
   display: grid;
@@ -27,7 +29,7 @@
   justify-items: center;
   text-align: center;
   min-height: clamp(180px, 24vw, 280px);
-  padding: clamp(18px, 4vw, 44px);
+  padding: var(--card-padding);
   color: #fff7f0;
 }
 
@@ -42,6 +44,7 @@
   inset: 0;
   border-radius: inherit;
   background: var(--direction-background);
+  transition: filter 240ms ease;
   content: '';
 }
 
@@ -61,7 +64,8 @@
 
 .explore-destination > span {
   position: relative;
-  font: clamp(27px, 5vw, 58px)/1.05 var(--serif);
+  font: var(--card-title-size)/1.05 var(--serif);
+  transition: transform 240ms ease;
   text-shadow: 0 2px 12px #211026;
 }
 
@@ -74,6 +78,7 @@
   height: calc(100% + 12px);
   object-fit: contain;
   object-position: center bottom;
+  transition: transform 240ms ease;
 }
 
 .explore-people img {
@@ -81,9 +86,18 @@
 }
 
 .explore-books img {
-  width: 58%;
-  transform: translateY(-12%);
-  mask-image: linear-gradient(to bottom, #000 0 65%, transparent 100%);
+  --book-clearance: calc(var(--card-padding) + var(--card-title-size) * 1.05 + 6px);
+  bottom: var(--book-clearance);
+  width: 56%;
+  height: calc(100% - var(--book-clearance) + 14px);
+}
+
+.explore-destination:focus-visible::before { filter: brightness(1.12); }
+
+@media (hover: hover) and (pointer: fine) {
+  .explore-destination:hover::before { filter: brightness(1.12); }
+  .explore-destination:hover img { transform: translateY(-6px); }
+  .explore-destination:hover > span { transform: translateY(4px); }
 }
 
 .explore-highlights { margin-top: clamp(46px, 8vw, 88px); }
@@ -181,29 +195,112 @@
 .shelf-book strong { font: 19px/1.12 var(--serif); overflow-wrap: anywhere; }
 .shelf-book:hover .catalog-image { transform: translateY(-5px); }
 
+.thinkers-heading {
+  position: relative;
+  isolation: isolate;
+  padding-top: 12px;
+}
+
+.thinkers-heading::before {
+  position: absolute;
+  z-index: -1;
+  inset: -55px -6vw -12px 30%;
+  background: url('../assets/filosofos-cabecalho.webp') right center / cover no-repeat;
+  mask-image: linear-gradient(to right, transparent, #000 28%), linear-gradient(to bottom, #000 78%, transparent);
+  mask-composite: intersect;
+  content: '';
+}
+
+.thinkers-heading h1 { margin-block: 12px 8px; }
+.thinkers-intro { font: italic clamp(17px, 2vw, 24px)/1.35 var(--serif); }
+
+.thinkers-heading .catalog-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) repeat(2, minmax(0, 1fr));
+  margin-top: 27px;
+}
+
+.thinkers-heading .catalog-controls :is(input, select) { width: 100%; }
+
+.thinker-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 35%) minmax(0, 1fr);
+  margin-bottom: 38px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: linear-gradient(110deg, #f6eff3, #eaddea);
+}
+
+.thinker-feature .catalog-image {
+  height: 100%;
+  min-height: 230px;
+  aspect-ratio: auto;
+  border-radius: 0 24% 24% 0;
+  background: url('../assets/filosofos-retrato.webp') center / cover;
+}
+
+.thinker-feature .catalog-image img { object-fit: cover; object-position: center top; }
+
+.thinker-feature-copy {
+  min-width: 0;
+  align-self: center;
+  padding: clamp(20px, 4vw, 44px);
+}
+
+.thinker-feature-copy h2 { margin-block: 9px 4px; font-size: clamp(29px, 4vw, 52px); line-height: 1.05; overflow-wrap: anywhere; }
+.thinker-feature-details { font: italic 17px/1.4 var(--serif); }
+.thinker-feature-description {
+  display: -webkit-box;
+  margin-top: 14px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-height: 1.5;
+}
+
+.thinker-feature-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 9px 15px;
+  border-radius: 12px;
+  background: var(--plum);
+  color: #fff7f0;
+}
+
 .thinker-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 228px), 1fr));
-  gap: 15px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 25px 14px;
+  padding-top: 5px;
 }
 
 .thinker-card {
   position: relative;
-  align-self: stretch;
   display: flex;
   flex-direction: column;
-  padding: 0;
-  background: #efe5ef;
+  padding: 0 9px 8px;
+  background: #eee2ef;
   transition: background 200ms ease;
 }
 
-.thinker-card:nth-child(even), .thinker-card:nth-child(even) .catalog-image { background: #ece1d8; }
+.thinker-card:nth-child(even) { background: #f0e6dc; }
 .thinker-card:hover, .thinker-card:nth-child(even):hover { background: #e5d5e8; }
-.thinker-card .catalog-image { aspect-ratio: 1; }
-.thinker-name { padding: 16px 40px 18px 15px; }
-.thinker-name h2 { font-size: clamp(22px, 3vw, 29px); line-height: 1.1; overflow-wrap: anywhere; }
-.thinker-name p { margin-block: 5px; color: var(--plum); font-size: 14px; }
-.thinker-card > svg { position: absolute; right: 14px; bottom: 18px; width: 18px; }
+
+.thinker-card .catalog-image {
+  margin-top: -5px;
+  aspect-ratio: 3 / 2;
+  background: url('../assets/filosofos-retrato.webp') center / cover;
+}
+
+.thinker-card .catalog-image img { object-fit: cover; object-position: center top; }
+.thinker-card .catalog-image span { color: #fcf6ef; text-shadow: 0 2px 8px #2e231f; }
+
+.thinker-name { padding: 12px 22px 10px 3px; }
+.thinker-name h2 { font-size: clamp(20px, 2.4vw, 29px); line-height: 1.1; overflow-wrap: anywhere; }
+.thinker-name p { margin-block: 5px; color: var(--plum); font-style: italic; font-size: 14px; }
+.thinker-card > svg { position: absolute; right: 11px; bottom: 14px; width: 18px; }
 .explore-destination:focus-visible, .explore-pick:focus-visible, .shelf-book:focus-visible, .thinker-card:focus-visible {
   outline: 2px solid #8d659e;
   outline-offset: 3px;
@@ -212,12 +309,19 @@
 @media (max-width: 620px) {
   .explore-highlights { grid-template-columns: 1fr; }
   .explore-highlights { gap: 34px; }
-  .explore-destination { min-height: 172px; padding: 14px 6px; }
+  .explore-destination { --card-padding: 14px; min-height: 172px; padding-inline: 6px; }
   .explore-books img { width: 72%; }
   .bookshelf { gap: 15px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 105px), 1fr)); }
-  .thinker-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 138px), 1fr)); }
+  .thinker-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .thinkers-heading .catalog-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .thinkers-heading .catalog-controls input { grid-column: 1 / -1; }
+  .thinkers-heading::before { inset-inline-start: 8%; opacity: .72; }
+  .thinker-feature { grid-template-columns: minmax(0, 1fr); }
+  .thinker-feature .catalog-image { height: auto; min-height: 0; aspect-ratio: 2 / 1; border-radius: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .explore-destination::before, .explore-destination > :is(span, img),
   .shelf-book .catalog-image, .thinker-card { transition: none; }
+  .explore-destination:hover > :is(span, img) { transform: none; }
 }
