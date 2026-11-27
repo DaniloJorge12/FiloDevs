@@ -1,9 +1,60 @@
 {
   "rewrites": [
-    { "source": "/api/obras", "destination": "https://filodevs-backend.onrender.com/api/obras" },
-    { "source": "/api/filosofos", "destination": "https://filodevs-backend.onrender.com/api/filosofos" },
-    { "source": "/explorar", "destination": "/index.html" },
-    { "source": "/biblioteca/:path*", "destination": "/index.html" },
-    { "source": "/filosofos", "destination": "/index.html" }
+    {
+      "source": "/api/usuarios/login",
+      "destination": "https://filodevs-backend.onrender.com/api/usuarios/login"
+    },
+    {
+      "source": "/api/usuarios",
+      "destination": "https://filodevs-backend.onrender.com/api/usuarios"
+    },
+    {
+      "source": "/api/obras",
+      "destination": "https://filodevs-backend.onrender.com/api/obras"
+    },
+    {
+      "source": "/api/filosofos",
+      "destination": "https://filodevs-backend.onrender.com/api/filosofos"
+    },
+    {
+      "source": "/explorar",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/biblioteca/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/filosofos",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/conta",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/cadastro",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/noticias/:path*",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/debate",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/simulado",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/aulas",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/inicio",
+      "destination": "/index.html"
+    }
   ]
 }

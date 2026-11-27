@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ActionIcon from '../components/ActionIcon.jsx'
 import CatalogImage from '../components/CatalogImage.jsx'
 import CollectionStatus from '../components/CollectionStatus.jsx'
+import PhilosopherDialog from '../components/PhilosopherDialog.jsx'
 import SiteLink from '../components/SiteLink.jsx'
 import { getPhilosophers, normalize } from '../services/content.js'
 import useCollection from '../services/useCollection.js'
@@ -10,8 +11,9 @@ function categories(items, field) {
   return [...new Set(items.map(person => person[field]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
 }
 
-export default function PhilosophersPage({ onOpen: on_open }) {
+export default function PhilosophersPage() {
   const { items, error, retry } = useCollection(getPhilosophers)
+  const [selected, set_selected] = useState(null)
   const [query, set_query] = useState('')
   const [school, set_school] = useState('')
   const [period, set_period] = useState('')
@@ -36,12 +38,18 @@ export default function PhilosophersPage({ onOpen: on_open }) {
         <h1>Filósofos</h1>
         <p className="thinkers-intro">Explore pensadores por corrente, período e ideias.</p>
         <div className="catalog-controls">
-          <input type="search" aria-label="Buscar filósofos" placeholder="Buscar filósofo" value={query} onChange={event => set_query(event.target.value)} />
-          <select aria-label="Corrente filosófica" value={school} onChange={event => set_school(event.target.value)}>
+          <input type="search" aria-label="Buscar filósofos" placeholder="Buscar filósofo" value={query} onChange={event => {
+              set_query(event.target.value)
+            }} />
+          <select aria-label="Corrente filosófica" value={school} onChange={event => {
+              set_school(event.target.value)
+            }}>
             <option value="">Todas as correntes</option>
             {schools.map(value => <option key={value}>{value}</option>)}
           </select>
-          <select aria-label="Período histórico" value={period} onChange={event => set_period(event.target.value)}>
+          <select aria-label="Período histórico" value={period} onChange={event => {
+              set_period(event.target.value)
+            }}>
             <option value="">Todos os períodos</option>
             {periods.map(value => <option key={value}>{value}</option>)}
           </select>
@@ -55,7 +63,7 @@ export default function PhilosophersPage({ onOpen: on_open }) {
             <h2 id="thinker-feature-title">{featured.title}</h2>
             <p className="thinker-feature-details">{[featured.school || featured.period, featured.years].filter(Boolean).join(' · ')}</p>
             {featured.description && <p className="thinker-feature-description">{featured.description}</p>}
-            <button type="button" className="thinker-feature-link" onClick={() => on_open(featured)}>
+            <button type="button" className="thinker-feature-link" aria-haspopup="dialog" onClick={() => set_selected(featured)}>
               Ver perfil <ActionIcon />
             </button>
           </div>
@@ -65,17 +73,20 @@ export default function PhilosophersPage({ onOpen: on_open }) {
       {items?.length > 0 && people.length === 0 && <p className="catalog-status" role="status">Nenhum filósofo encontrado.</p>}
       <div className="thinker-grid">
         {people.map(person => (
-          <button type="button" className="thinker-card" key={person.id} onClick={() => on_open(person)}>
+          <button
+            type="button"
+            className="thinker-card"
+            key={person.id}
+            aria-haspopup="dialog"
+            onClick={() => set_selected(person)}
+          >
             <CatalogImage item={person} type="portrait" />
-            <div className="thinker-name">
-              <h2>{person.title}</h2>
-              {(person.school || person.period) && <p>{person.school || person.period}</p>}
-              {person.years && <small>{person.years}</small>}
-            </div>
+            <span className="thinker-card-name">{person.title}</span>
             <ActionIcon />
           </button>
         ))}
       </div>
+      {selected && <PhilosopherDialog key={selected.id} person={selected} onClose={() => set_selected(null)} />}
     </main>
   )
 }

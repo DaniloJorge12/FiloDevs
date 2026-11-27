@@ -1,3 +1,5 @@
+import { AccountPage, LoginDialog, RegisterPage } from './pages/AccountPages.jsx'
+import { save_account, saved_account } from './services/account.js'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Header from './components/Header.jsx'
 import Hero from './components/Hero.jsx'
@@ -14,11 +16,13 @@ import DebatePage from './pages/DebatePage.jsx'
 import QuizPage from './pages/QuizPage.jsx'
 import LessonsPage from './pages/LessonsPage.jsx'
 import PhilosophersPage from './pages/PhilosophersPage.jsx'
-import { getCurrentPath, newsPath } from './services/navigation.js'
+import { getCurrentPath, newsPath, siteUrl } from './services/navigation.js'
 import { getHome, getLessons, getLibrary, getNews } from './services/content.js'
 import { preloadCatalogImages } from './services/preload.js'
 
 const page_titles = {
+  conta: 'Minha conta',
+  cadastro: 'Criar conta',
   noticias: 'Notícias',
   biblioteca: 'Biblioteca',
   explorar: 'Explorar',
@@ -43,6 +47,14 @@ export default function App() {
   const [path, set_path] = useState(getCurrentPath)
   const current_path = useRef(path)
   const [transition, set_transition] = useState(null)
+  const [account, set_account] = useState(saved_account)
+  const [login_open, set_login_open] = useState(false)
+
+  function change_account(value) {
+    save_account(value)
+    set_account(value)
+  }
+
   const [reading, set_reading] = useState(null)
   const [route, subject_id] = path.slice(1).split('/')
   const page = Object.hasOwn(page_titles, route) ? route : 'inicio'
@@ -173,7 +185,7 @@ export default function App() {
           data-transition={transition?.phase}
           style={{ '--page-direction': transition?.direction ?? 1 }}
         >
-          <Header page={page} />
+          <Header page={page} account={account} onLogin={() => set_login_open(true)} />
           <main className="home-page" hidden={page !== 'inicio'}>
             <Hero active={page === 'inicio'} />
             {catalog.home ? (
@@ -207,9 +219,19 @@ export default function App() {
           {page === 'debate' && <DebatePage article={news?.featured} />}
           {page === 'simulado' && <QuizPage />}
           {page === 'explorar' && <ExplorePage onOpen={set_reading} />}
-          {page === 'filosofos' && <PhilosophersPage onOpen={set_reading} />}
+          {page === 'filosofos' && <PhilosophersPage />}
           {page === 'aulas' && <LessonsPage initialLessons={catalog.lessons} loadLessons={getLessons} gif={loading_gif} />}
+          {page === 'conta' && <AccountPage account={account} onChange={change_account} onLogin={() => set_login_open(true)} />}
+          {page === 'cadastro' && <RegisterPage onLogin={() => set_login_open(true)} />}
           {page !== 'aulas' && <Footer />}
+          {login_open && <LoginDialog onClose={() => set_login_open(false)} onLogin={value => {
+            change_account({ token: value.token, usuario: value.usuario })
+            set_login_open(false)
+            if (page === 'cadastro') {
+              window.history.replaceState(null, '', siteUrl('/conta'))
+              window.dispatchEvent(new PopStateEvent('popstate'))
+            }
+          }} />}
         </div>
       )}
       {reading && <ReadingDialog content={reading} onClose={() => set_reading(null)} />}

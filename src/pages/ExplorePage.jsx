@@ -52,6 +52,14 @@ export default function ExplorePage({ onOpen: on_open }) {
           <img src={works_image} alt="" />
         </SiteLink>
       </nav>
+      <nav className="explore-sections" aria-label="Mais seções">
+        {[
+          ['/noticias', 'Notícias'],
+          ['/debate', 'Debate'],
+          ['/simulado', 'Simulados'],
+          ['/aulas', 'Aulas'],
+        ].map(([path, name]) => <SiteLink key={path} to={path}>{name}</SiteLink>)}
+      </nav>
       <div className="explore-highlights">
         <section aria-labelledby="featured-works">
           <h2 id="featured-works" className="catalog-heading">Obras para descobrir</h2>
