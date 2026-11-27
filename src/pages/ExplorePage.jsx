@@ -1,4 +1,3 @@
-import ActionIcon from '../components/ActionIcon.jsx'
 import CatalogImage from '../components/CatalogImage.jsx'
 import CollectionStatus from '../components/CollectionStatus.jsx'
 import SiteLink from '../components/SiteLink.jsx'
@@ -46,14 +45,10 @@ export default function ExplorePage({ onOpen: on_open }) {
       <nav className="explore-destinations" aria-label="Explore a filosofia">
         <SiteLink className="explore-destination explore-people" to="/filosofos">
           <span>Filósofos</span>
-          <p>Os pensadores por trás das ideias.</p>
-          <ActionIcon />
           <img src={philosophers_image} alt="" />
         </SiteLink>
         <SiteLink className="explore-destination explore-books" to="/biblioteca">
           <span>Obras</span>
-          <p>Textos que ainda dão o que pensar.</p>
-          <ActionIcon />
           <img src={works_image} alt="" />
         </SiteLink>
       </nav>
