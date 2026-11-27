@@ -4,7 +4,6 @@ const links = [
   ['inicio', 'Início'],
   ['explorar', 'Explorar'],
   ['noticias', 'Notícias'],
-  ['biblioteca', 'Biblioteca'],
   ['debate', 'Debate'],
   ['simulado', 'Simulado'],
   ['aulas', 'Aulas'],

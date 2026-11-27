@@ -1,5 +1,5 @@
 import hero_background from '../assets/banner-fundo.webp'
-import hero_portrait from '../assets/banner-danpro.webp'
+import hero_portrait from '../assets/explorar-estatuas.png'
 import girl_figure from '../assets/menina-estudada.webp'
 import studying_figure from '../assets/card-estudar-leve.webp'
 import debating_figure from '../assets/card-debates.webp'

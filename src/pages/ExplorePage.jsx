@@ -1,112 +1,90 @@
 import ActionIcon from '../components/ActionIcon.jsx'
-import { useState } from 'react'
+import CatalogImage from '../components/CatalogImage.jsx'
+import CollectionStatus from '../components/CollectionStatus.jsx'
 import SiteLink from '../components/SiteLink.jsx'
-import { newsPath } from '../services/navigation.js'
+import { getPhilosophers, getWorks } from '../services/content.js'
+import useCollection from '../services/useCollection.js'
+import book_image from '../assets/livro.webp'
+import girls_image from '../assets/explorar-meninas.png'
 
-export default function ExplorePage({ sections, news }) {
-  const [open_id, set_open_id] = useState(null)
-  const latest = news?.articles[0]
+const card_images = import.meta.glob('/{explorar-filosofos,explorar-obras}.png', {
+  eager: true,
+  import: 'default',
+  query: '?url',
+})
+const philosophers_image = card_images['/explorar-filosofos.png'] || girls_image
+const works_image = card_images['/explorar-obras.png'] || book_image
+
+function pick_two(items) {
+  const pool = [...items]
+  return Array.from({ length: Math.min(pool.length, 2) }, () => {
+    const [item] = pool.splice(Math.floor(Math.random() * pool.length), 1)
+    return item
+  })
+}
+
+async function load_featured_works() {
+  return pick_two(await getWorks())
+}
+
+async function load_featured_people() {
+  return pick_two(await getPhilosophers())
+}
+
+export default function ExplorePage({ onOpen: on_open }) {
+  const works = useCollection(load_featured_works)
+  const people = useCollection(load_featured_people)
+  const featured_works = works.items ?? []
+  const featured_people = people.items ?? []
 
   return (
     <main className="container editorial-page explore-page">
-      <h1>Siga a sua curiosidade.</h1>
-      <p className="editorial-intro">Outras formas de aprender, participar e construir seu futuro.</p>
-      <nav className="explore-shortcuts" aria-label="Explore a filosofia">
-        <SiteLink className="explore-shortcut" to="/biblioteca">
-          <span className="eyebrow">Biblioteca</span>
-          <h2>Abra uma nova ideia.</h2>
-          <p>Encontre obras e leituras para seguir pensando.</p>
-          <span className="text-link">Explorar obras <ActionIcon /></span>
+      <div className="explore-intro">
+        <h1>O que muda quando você muda a pergunta?</h1>
+        <p className="editorial-intro">Explore ideias que atravessaram séculos e descubra quem se atreveu a pensá-las.</p>
+      </div>
+      <nav className="explore-destinations" aria-label="Explore a filosofia">
+        <SiteLink className="explore-destination explore-people" to="/filosofos">
+          <span>Filósofos</span>
+          <p>Os pensadores por trás das ideias.</p>
+          <ActionIcon />
+          <img src={philosophers_image} alt="" />
         </SiteLink>
-        <SiteLink className="explore-shortcut" to="/filosofos">
-          <span className="eyebrow">Filósofos</span>
-          <h2>Conheça quem perguntou.</h2>
-          <p>Descubra os pensadores e suas formas de ver o mundo.</p>
-          <span className="text-link">Conhecer filósofos <ActionIcon /></span>
+        <SiteLink className="explore-destination explore-books" to="/biblioteca">
+          <span>Obras</span>
+          <p>Textos que ainda dão o que pensar.</p>
+          <ActionIcon />
+          <img src={works_image} alt="" />
         </SiteLink>
       </nav>
-      <section className="explore-latest" aria-labelledby="latest-title">
-        <h2 id="latest-title" className="catalog-heading">Acabou de chegar</h2>
-        {latest ? (
-          <SiteLink className={`explore-news-banner${latest.image ? '' : ' explore-news-text'}`} to={newsPath(latest)}>
-            <div className="explore-news-copy">
-              <p className="eyebrow">Última notícia{latest.category ? ` · ${latest.category}` : ''}</p>
-              <h3>{latest.title}</h3>
-              <p>{latest.description}</p>
-              <span className="text-link">Ler notícia <ActionIcon /></span>
-            </div>
-            {latest.image && <img src={latest.image} alt="" />}
-          </SiteLink>
-        ) : (
-          <div className="catalog-status" role="status">
-            <p>{news === undefined ? 'Carregando a última notícia…' : news === null ? 'Não foi possível carregar a última notícia.' : 'Ainda não há notícias publicadas.'}</p>
-            {news === null && <SiteLink className="text-link" to="/noticias">Ver notícias <ActionIcon /></SiteLink>}
+      <div className="explore-highlights">
+        <section aria-labelledby="featured-works">
+          <h2 id="featured-works" className="catalog-heading">Obras para descobrir</h2>
+          <CollectionStatus items={works.items} error={works.error} onRetry={works.retry} name="obras" />
+          <div className="explore-picks">
+            {featured_works.map(work => (
+              <button className="explore-pick" type="button" key={work.id} onClick={() => on_open(work)}>
+                <CatalogImage item={work} type="book" />
+                <span>{work.title}</span>
+                <small>{work.kind}</small>
+              </button>
+            ))}
           </div>
-        )}
-      </section>
-      {sections ? (
-        <div className="editorial-list">
-          {sections.map((section) => {
-            const expanded = open_id === section.id
-            const panel_id = `explore-${section.id}`
-
-            return (
-              <article className="editorial-card explore-card" key={section.id}>
-                {section.id === 'videos' ? (
-                  <>
-                    <h2>{section.title}</h2>
-                    <p>{section.description}</p>
-                    <SiteLink className="text-link explore-lesson-link" to="/aulas">
-                      Ver aulas <ActionIcon />
-                    </SiteLink>
-                  </>
-                ) : (
-                  <>
-                    <h2>{section.title}</h2>
-                    <p>{section.description}</p>
-                    <button
-                      className="text-link"
-                      type="button"
-                      aria-expanded={expanded}
-                      aria-controls={panel_id}
-                      aria-label={`${expanded ? 'Fechar' : 'Acessar'} ${section.title}`}
-                      onClick={() => set_open_id(expanded ? null : section.id)}
-                    >
-                      {expanded ? 'Fechar' : 'Acessar'}{' '}
-                      <span aria-hidden="true">
-                        <ActionIcon name={expanded ? 'up' : 'right'} />
-                      </span>
-                    </button>
-                    <div
-                      id={panel_id}
-                      className={`explore-panel${expanded ? ' explore-panel-open' : ''}`}
-                      inert={!expanded}
-                      aria-hidden={!expanded}
-                    >
-                      <div>
-                        {section.items.length ? (
-                          <ul className="explore-items">
-                            {section.items.map((item) => (
-                              <li key={item.title}>
-                                <h3>{item.title}</h3>
-                                <p>{item.text}</p>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <p className="explore-empty">Ainda não há conteúdo publicado.</p>
-                        )}
-                      </div>
-                    </div>
-                  </>
-                )}
-              </article>
-            )
-          })}
-        </div>
-      ) : (
-        <p role="status">Não foi possível carregar esta seção.</p>
-      )}
+        </section>
+        <section aria-labelledby="featured-people">
+          <h2 id="featured-people" className="catalog-heading">Filósofos para conhecer</h2>
+          <CollectionStatus items={people.items} error={people.error} onRetry={people.retry} name="filósofos" />
+          <div className="explore-picks">
+            {featured_people.map(person => (
+              <button className="explore-pick" type="button" key={person.id} onClick={() => on_open(person)}>
+                <CatalogImage item={person} type="portrait" />
+                <span>{person.title}</span>
+                {(person.school || person.period) && <small>{person.school || person.period}</small>}
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
     </main>
   )
 }

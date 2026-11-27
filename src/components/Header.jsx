@@ -12,7 +12,7 @@ export default function Header({ page }) {
             <img src={logo} alt="" width="40" height="40" />
             <span>FiloDevs</span>
           </SiteLink>
-          <SiteLinks page={page === 'filosofos' ? 'explorar' : page} label="Menu principal" />
+          <SiteLinks page={['filosofos', 'biblioteca'].includes(page) ? 'explorar' : page} label="Menu principal" />
           <MajuAssistant />
         </div>
       </header>

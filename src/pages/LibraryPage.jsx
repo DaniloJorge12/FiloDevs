@@ -1,13 +1,13 @@
+import { useState } from 'react'
+import CatalogImage from '../components/CatalogImage.jsx'
 import { newsPath } from '../services/navigation.js'
 import ActionIcon from '../components/ActionIcon.jsx'
-import LibraryBanner from '../components/LibraryBanner.jsx'
 import SiteLink from '../components/SiteLink.jsx'
 import CollectionStatus from '../components/CollectionStatus.jsx'
-import { getWorks } from '../services/content.js'
+import { getPhilosophers, getWorks, normalize } from '../services/content.js'
 import useCollection from '../services/useCollection.js'
 
 export default function LibraryPage({ subjects, subjectId: subject_id, articles, onOpen: on_open }) {
-  const { items: works, error, retry } = useCollection(getWorks)
   if (!subjects && subject_id) {
     return (
       <main className="container editorial-page">
@@ -65,43 +65,56 @@ export default function LibraryPage({ subjects, subjectId: subject_id, articles,
     )
   }
 
+  return <Bookshelves onOpen={on_open} />
+}
+
+function Bookshelves({ onOpen: on_open }) {
+  const { items: works, error, retry } = useCollection(getWorks)
+  const { items: people } = useCollection(getPhilosophers)
+  const [query, set_query] = useState('')
+  const [kind, set_kind] = useState('')
+  const authors = new Map((people ?? []).map(person => [person.id, person.title]))
+  const kinds = [...new Set((works ?? []).map(work => work.kind))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+  const terms = normalize(query.trim()).split(/\s+/).filter(Boolean)
+  const shelves = new Map()
+
+  for (const work of works ?? []) {
+    const author = work.author || authors.get(work.authorId) || ''
+    const text = normalize(`${work.title} ${author} ${work.kind}`)
+    if ((kind && work.kind !== kind) || !terms.every(term => text.includes(term))) continue
+    if (!shelves.has(work.kind)) shelves.set(work.kind, [])
+    shelves.get(work.kind).push({ ...work, author, category: author || work.kind })
+  }
+
   return (
-    <main className="container editorial-page library-page">
-      <LibraryBanner />
-      <section className="library-works" aria-labelledby="works-title">
-        <h2 id="works-title" className="catalog-heading">Obras para conhecer</h2>
-        <CollectionStatus items={works} error={error} onRetry={retry} name="obras" />
-        {works?.length > 0 && (
-          <div className="catalog-grid">
-            {works.map(work => (
-              <article key={work.id} className="editorial-card work-card">
-                {work.image && <img src={work.image} alt="" />}
-                <div>
-                  {work.author && <p className="eyebrow">{work.author}</p>}
-                  <h3>{work.title}</h3>
-                  {work.year && <p className="work-year">{work.year}</p>}
-                  {work.description && <p className="catalog-description">{work.description}</p>}
-                  {(work.body.length > 0 || work.sourceUrl) && <button className="text-link" type="button" onClick={() => on_open(work)}>Ver obra <ActionIcon /></button>}
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-      <h2 className="catalog-heading">Conceitos para estudar</h2>
-      <div className="editorial-list">
-        {(subjects ?? []).map((item) => (
-          <article className="editorial-card library-row" key={item.id}>
-            <div>
-              <h2>{item.name}</h2>
-              <p>{item.description}</p>
-            </div>
-            <SiteLink className="button button-light" to={`/biblioteca/${item.id}`} aria-label={`Estudar ${item.name}`}>
-              Estudar <ActionIcon />
-            </SiteLink>
-          </article>
-        ))}
+    <main className="container editorial-page library-page bookshelf-page">
+      <SiteLink className="text-link back-link" to="/explorar"><ActionIcon name="left" /> Explorar</SiteLink>
+      <h1>Biblioteca</h1>
+      <div className="catalog-controls">
+        <input type="search" aria-label="Buscar obras" placeholder="Buscar por título ou autor" value={query} onChange={event => set_query(event.target.value)} />
+        <select aria-label="Tipo de obra" value={kind} onChange={event => set_kind(event.target.value)}>
+          <option value="">Todos os tipos</option>
+          {kinds.map(value => <option key={value}>{value}</option>)}
+        </select>
       </div>
+      <CollectionStatus items={works} error={error} onRetry={retry} name="obras" />
+      {works?.length > 0 && shelves.size === 0 && <p className="catalog-status" role="status">Nenhuma obra encontrada.</p>}
+      {kinds.filter(value => shelves.has(value)).map(value => (
+        <section className="bookcase" key={value}>
+          <h2>{value}</h2>
+          <ul className="bookshelf">
+            {shelves.get(value).map(work => (
+              <li key={work.id}>
+                <button className="shelf-book" type="button" onClick={() => on_open(work)}>
+                  <CatalogImage item={work} type="book" />
+                  <strong>{work.title}</strong>
+                  {work.author && <small>{work.author}</small>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </main>
   )
 }

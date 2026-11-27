@@ -2,9 +2,8 @@ import { preloadImages } from './preload.js'
 
 export { getHome, getLibrary, getExplore, getLessons } from '../data/placeholders.js'
 
-const api_base = (
-  import.meta.env?.VITE_API_URL || (import.meta.env?.DEV ? '' : 'https://filodevs-backend.onrender.com')
-).replace(/\/+$/, '')
+const configured_api = import.meta.env?.VITE_API_URL?.replace(/\/+$/, '')
+const news_api = configured_api || (import.meta.env?.DEV ? '' : 'https://filodevs-backend.onrender.com')
 let news_request
 const collection_requests = new Map()
 
@@ -21,7 +20,7 @@ async function prepare_images(items) {
 }
 
 async function fetch_collection(endpoint, map_record) {
-  const response = await fetch(`${api_base}/api/${endpoint}`, { signal: AbortSignal.timeout(60000) })
+  const response = await fetch(`${configured_api || ''}/api/${endpoint}`, { signal: AbortSignal.timeout(60000) })
   const payload = await response.json()
   if ([400, 404].includes(response.status) && payload.message === 'Nenhum registro encontrado.') return []
   if (!response.ok) throw new Error(`Erro ao buscar ${endpoint} (HTTP ${response.status})`)
@@ -40,14 +39,39 @@ function collection(endpoint, map_record) {
   return collection_requests.get(endpoint)
 }
 
+function record_year(value) {
+  const date = typeof value === 'string' ? new Date(value) : null
+  return date && Number.isFinite(date.getTime()) ? date.getUTCFullYear() : null
+}
+
+function display_year(year) {
+  if (year === null) return ''
+  return year <= 0 ? `${1 - year} a.C.` : String(year)
+}
+
+function historical_period(year) {
+  if (year === null) return ''
+  if (year < 476) return 'Antiguidade'
+  if (year < 1453) return 'Idade Média'
+  if (year < 1789) return 'Idade Moderna'
+  return 'Idade Contemporânea'
+}
+
 export function getPhilosophers() {
   return collection('filosofos', record => {
     const body = paragraphs(record.biografia || record.descricao)
+    const birth_year = record_year(record.dataNascimento)
+    const death_year = record_year(record.dataFalecimento)
+    const school = record.corrente?.nome || record.escolaFilosofica || ''
+    const period = record.periodo || historical_period(birth_year ?? death_year)
     return {
       id: record.id,
       title: record.nome || 'Filósofo',
       description: body[0] || '',
-      category: record.periodo || record.escolaFilosofica || 'Filósofos',
+      category: school || period || 'Filósofos',
+      school,
+      period,
+      years: [display_year(birth_year), display_year(death_year)].filter(Boolean).join(' – '),
       image: record.urlImagem || record.imagem || null,
       body,
     }
@@ -64,7 +88,9 @@ export function getWorks() {
       description: body[0] || '',
       category: author || 'Biblioteca',
       author,
-      year: record.anoPublicacao || record.ano || '',
+      authorId: record.filosofoId ?? record.filosofo?.id,
+      kind: record.tipo?.trim() || 'Outras obras',
+      year: display_year(record_year(record.dataPublicacao || record.dataComposicao)) || record.anoPublicacao || record.ano || '',
       image: record.urlImagem || record.urlCapa || record.capa || null,
       body,
       sourceUrl: record.urlObra || record.urlArquivo,
@@ -74,7 +100,7 @@ export function getWorks() {
 }
 
 async function fetch_news() {
-  const response = await fetch(`${api_base}/api/noticias`, { signal: AbortSignal.timeout(60000) })
+  const response = await fetch(`${news_api}/api/noticias`, { signal: AbortSignal.timeout(60000) })
 
   if (response.status === 404) {
     const payload = await response.json()
@@ -104,7 +130,7 @@ async function fetch_news() {
   return prepare_images(articles)
 }
 
-function normalize(text) {
+export function normalize(text) {
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR')
 }
 
