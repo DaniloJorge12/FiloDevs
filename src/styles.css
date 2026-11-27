@@ -191,8 +191,8 @@ img { display: block; max-width: 100%; }
   right: max(7vw, calc((100vw - 1184px) / 2 + 24px));
   bottom: 0;
   width: auto;
-  height: 94%;
-  max-width: 48%;
+  height: 100%;
+  max-width: 53%;
   object-fit: contain;
   object-position: right bottom;
   pointer-events: none;
@@ -574,8 +574,8 @@ body:has(.reading-dialog[open]) { overflow: hidden; }
 
   .hero-portrait {
     right: 3%;
-    max-width: 84%;
-    height: 57%;
+    max-width: 90%;
+    height: 62%;
   }
 }
 
