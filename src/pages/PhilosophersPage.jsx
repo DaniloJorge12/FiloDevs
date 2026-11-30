@@ -4,25 +4,32 @@ import CatalogImage from '../components/CatalogImage.jsx'
 import CollectionStatus from '../components/CollectionStatus.jsx'
 import PhilosopherDialog from '../components/PhilosopherDialog.jsx'
 import SiteLink from '../components/SiteLink.jsx'
-import { getPhilosophers, normalize } from '../services/content.js'
+import { getPhilosophers, getSchools, normalize } from '../services/content.js'
 import useCollection from '../services/useCollection.js'
 
 function categories(items, field) {
   return [...new Set(items.map(person => person[field]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
 }
 
-export default function PhilosophersPage() {
+export default function PhilosophersPage({ gif }) {
   const { items, error, retry } = useCollection(getPhilosophers)
+  const schools = useCollection(getSchools)
   const [selected, set_selected] = useState(null)
   const [query, set_query] = useState('')
-  const [school, set_school] = useState('')
+  const [school, set_school] = useState(() => new URLSearchParams(window.location.search).get('corrente') || '')
   const [period, set_period] = useState('')
-  const schools = categories(items ?? [], 'school')
+  const school_options = schools.items ?? [...new Map((items ?? [])
+    .filter(person => person.schoolId != null && person.school)
+    .map(person => [person.schoolId, { id: person.schoolId, title: person.school }])).values()]
+  const school_names = new Map(school_options.map(option => [option.id, option.title]))
   const periods = categories(items ?? [], 'period')
   const terms = normalize(query.trim()).split(/\s+/).filter(Boolean)
-  const people = (items ?? []).filter(person => {
+  const people = (items ?? []).map(person => {
+    const title = school_names.get(person.schoolId)
+    return title && title !== person.school ? { ...person, school: title, category: title } : person
+  }).filter(person => {
     const text = normalize(`${person.title} ${person.school} ${person.period}`)
-    return (!school || person.school === school) && (!period || person.period === period) && terms.every(term => text.includes(term))
+    return (!school || String(person.schoolId) === school) && (!period || person.period === period) && terms.every(term => text.includes(term))
   }).sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'))
 
   const featured = !terms.length && !school && !period
@@ -45,7 +52,7 @@ export default function PhilosophersPage() {
               set_school(event.target.value)
             }}>
             <option value="">Todas as correntes</option>
-            {schools.map(value => <option key={value}>{value}</option>)}
+            {school_options.map(option => <option key={option.id} value={option.id}>{option.title}</option>)}
           </select>
           <select aria-label="Período histórico" value={period} onChange={event => {
               set_period(event.target.value)
@@ -69,7 +76,8 @@ export default function PhilosophersPage() {
           </div>
         </section>
       )}
-      <CollectionStatus items={items} error={error} onRetry={retry} name="filósofos" />
+      <CollectionStatus items={items} error={error} onRetry={retry} name="filósofos" gif={gif} modal />
+      {schools.error && <CollectionStatus items={schools.items} error onRetry={schools.retry} name="correntes filosóficas" modal={!error} />}
       {items?.length > 0 && people.length === 0 && <p className="catalog-status" role="status">Nenhum filósofo encontrado.</p>}
       <div className="thinker-grid">
         {people.map(person => (

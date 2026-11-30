@@ -9,7 +9,7 @@ export function getCurrentPath() {
     ? window.location.pathname.slice(base.length)
     : window.location.pathname.slice(1)
 
-  return `/${path.replace(/\/$/, '') || 'inicio'}`
+  return `/${path.replace(/\/$/, '') || 'inicio'}${window.location.search}`
 }
 
 export function migrateOldAddress() {

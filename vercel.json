@@ -1,20 +1,32 @@
 {
   "rewrites": [
     {
-      "source": "/api/usuarios/login",
-      "destination": "https://filodevs-backend.onrender.com/api/usuarios/login"
+      "source": "/api/usuarios/:path*",
+      "destination": "https://filodevs-backend.onrender.com/api/usuarios/:path*"
     },
     {
-      "source": "/api/usuarios",
-      "destination": "https://filodevs-backend.onrender.com/api/usuarios"
+      "source": "/api/noticias/:path*",
+      "destination": "https://filodevs-backend.onrender.com/api/noticias/:path*"
     },
     {
-      "source": "/api/obras",
-      "destination": "https://filodevs-backend.onrender.com/api/obras"
+      "source": "/api/filosofos/:path*",
+      "destination": "https://filodevs-backend.onrender.com/api/filosofos/:path*"
     },
     {
-      "source": "/api/filosofos",
-      "destination": "https://filodevs-backend.onrender.com/api/filosofos"
+      "source": "/api/obras/:path*",
+      "destination": "https://filodevs-backend.onrender.com/api/obras/:path*"
+    },
+    {
+      "source": "/api/videos/:path*",
+      "destination": "https://filodevs-backend.onrender.com/api/videos/:path*"
+    },
+    {
+      "source": "/api/questoes/:path*",
+      "destination": "https://filodevs-backend.onrender.com/api/questoes/:path*"
+    },
+    {
+      "source": "/api/correntes-filosoficas/:path*",
+      "destination": "https://filodevs-backend.onrender.com/api/correntes-filosoficas/:path*"
     },
     {
       "source": "/explorar",

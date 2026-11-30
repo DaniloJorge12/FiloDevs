@@ -1,3 +1,6 @@
+import CollectionStatus from './CollectionStatus.jsx'
+import { getLessons } from '../services/content.js'
+import useCollection from '../services/useCollection.js'
 import ActionIcon from './ActionIcon.jsx'
 import SiteLink from './SiteLink.jsx'
 import girl_figure from '../assets/menina-estudada.webp'
@@ -11,7 +14,9 @@ const shortcuts = [
   ['Notícias', 'O que move o mundo.', '/noticias', news_figure, 'track-news'],
 ]
 
-export default function StudySections({ ethics, debate, onOpen: on_open }) {
+export default function StudySections({ debate, active, gif }) {
+  const { items, error, retry } = useCollection(getLessons, active)
+  const lesson = items?.[0]
   return (
     <>
       <section className="highlights" aria-label="Destaques">
@@ -20,12 +25,15 @@ export default function StudySections({ ethics, debate, onOpen: on_open }) {
             <img src={girl_figure} alt="" />
           </div>
           <div className="lesson-highlight-copy">
-            <p className="eyebrow">{ethics.category}</p>
-            <h2>{ethics.title}</h2>
-            <p>{ethics.description}</p>
-            <button className="button button-primary" type="button" onClick={() => on_open(ethics)}>
-              Ler matéria <ActionIcon />
-            </button>
+            <p className="eyebrow">Aula em destaque</p>
+            {lesson ? (
+              <>
+                <h2>{lesson.title}</h2>
+                <SiteLink className="button button-primary" to={`/aulas?aula=${lesson.id}`}>
+                  Ver aula <ActionIcon />
+                </SiteLink>
+              </>
+            ) : <CollectionStatus items={items} error={error} onRetry={retry} name="aulas" gif={gif} modal={active} />}
           </div>
         </article>
         <article className="debate-highlight">

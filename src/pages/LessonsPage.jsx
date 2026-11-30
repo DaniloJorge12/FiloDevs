@@ -1,72 +1,62 @@
 import { useEffect, useRef, useState } from 'react'
 import LoadingIndicator from '../components/LoadingIndicator.jsx'
-import { preloadImages } from '../services/preload.js'
+import CollectionStatus, { CollectionError } from '../components/CollectionStatus.jsx'
+import useCollection from '../services/useCollection.js'
+import { getLessons } from '../services/content.js'
 
 function LessonPlayer({ lesson, gif }) {
   const [buffering, set_buffering] = useState(false)
   const [error, set_error] = useState(false)
 
+  const url = new URL(lesson.src)
+  const host = url.hostname.replace(/^www\./, '')
+  const youtube = ['youtube.com', 'm.youtube.com', 'youtube-nocookie.com'].includes(host)
+  const video_id = host === 'youtu.be' ? url.pathname.split('/')[1]
+    : youtube ? (url.searchParams.get('v') || url.pathname.match(/^\/(?:embed|shorts|live)\/([^/]+)/)?.[1])
+    : null
+  const embed = /^[\w-]{11}$/.test(video_id || '') ? `https://www.youtube-nocookie.com/embed/${video_id}` : null
+  const [attempt, set_attempt] = useState(0)
+
+  function retry() {
+    set_error(false)
+    set_attempt(value => value + 1)
+  }
+
   return (
     <div className="lesson-player">
-      <video
-        controls
-        playsInline
-        preload="metadata"
-        poster={lesson.image}
-        aria-label={lesson.title}
-        onWaiting={() => set_buffering(true)}
-        onPlaying={() => set_buffering(false)}
-        onPause={() => set_buffering(false)}
-        onCanPlay={() => set_buffering(false)}
-        onError={() => {
-          set_error(true)
-          set_buffering(false)
-        }}
-      >
-        {lesson.webm && <source src={lesson.webm} type="video/webm" />}
-        <source
+      {embed ? (
+        <iframe src={embed} title={lesson.title} allowFullScreen />
+      ) : (
+        <video
+          key={attempt}
           src={lesson.src}
-          type="video/mp4"
+          controls
+          playsInline
+          preload="metadata"
+          poster={lesson.image || undefined}
+          aria-label={lesson.title}
+          onWaiting={() => set_buffering(true)}
+          onPlaying={() => set_buffering(false)}
+          onPause={() => set_buffering(false)}
+          onCanPlay={() => set_buffering(false)}
           onError={() => {
             set_error(true)
             set_buffering(false)
           }}
         />
-      </video>
+      )}
       {buffering && <LoadingIndicator gif={gif} label="Carregando vídeo…" />}
-      {error && <p role="alert">Não foi possível abrir o vídeo.</p>}
+      {error && <CollectionError name="o vídeo" onRetry={retry} />}
     </div>
   )
 }
 
-export default function LessonsPage({ initialLessons: initial_lessons, loadLessons: load_lessons, gif }) {
-  const [lessons, set_lessons] = useState(initial_lessons)
-  const [selected_id, set_selected_id] = useState(null)
-  const [failed, set_failed] = useState(false)
+export default function LessonsPage({ gif }) {
+  const { items: lessons, error, retry } = useCollection(getLessons)
+  const [selected_id, set_selected_id] = useState(() => new URLSearchParams(window.location.search).get('aula'))
   const shelf = useRef(null)
 
-  useEffect(() => {
-    if (initial_lessons) return
-    let active = true
-
-    async function load() {
-      try {
-        const items = await load_lessons()
-        if (!active) return
-        await preloadImages(items.map((lesson) => lesson.image))
-        if (active) set_lessons(items)
-      } catch {
-        if (active) set_failed(true)
-      }
-    }
-
-    load()
-    return () => {
-      active = false
-    }
-  }, [initial_lessons, load_lessons])
-
-  const selected = lessons?.find((lesson) => lesson.id === selected_id) ?? lessons?.[0]
+  const selected = lessons?.find((lesson) => String(lesson.id) === String(selected_id)) ?? lessons?.[0]
 
   useEffect(() => {
     if (!selected) return
@@ -104,13 +94,12 @@ export default function LessonsPage({ initialLessons: initial_lessons, loadLesso
             <div className="lesson-info">
               <p className="eyebrow">Aulas</p>
               <h1>{selected.title}</h1>
-              <p>{selected.description}</p>
               {!selected.src && <p className="lesson-unavailable">Vídeo ainda indisponível.</p>}
             </div>
             {selected.src ? (
               <LessonPlayer key={selected.id} lesson={selected} gif={gif} />
             ) : (
-              <img className="lesson-preview" src={selected.image} alt="" />
+              selected.image ? <img className="lesson-preview" src={selected.image} alt="" /> : <div className="lesson-preview" />
             )}
           </section>
           <section ref={shelf} className="lesson-shelf" aria-label="Todas as aulas">
@@ -122,7 +111,7 @@ export default function LessonsPage({ initialLessons: initial_lessons, loadLesso
                 aria-pressed={selected.id === lesson.id}
                 onClick={() => set_selected_id(lesson.id)}
               >
-                <img src={lesson.image} alt="" />
+                <span className="lesson-banner">{lesson.image && <img src={lesson.image} alt="" onError={event => { event.currentTarget.hidden = true }} />}</span>
                 <span>{lesson.title}</span>
               </button>
             ))}
@@ -130,13 +119,7 @@ export default function LessonsPage({ initialLessons: initial_lessons, loadLesso
         </>
       ) : (
         <div className="lessons-status">
-          {failed ? (
-            <p role="alert">Não foi possível carregar as aulas.</p>
-          ) : lessons ? (
-            <p role="status">Ainda não há aulas publicadas.</p>
-          ) : (
-            <LoadingIndicator gif={gif} label="Carregando aulas…" />
-          )}
+          <CollectionStatus items={lessons} error={error} onRetry={retry} name="aulas" gif={gif} modal />
         </div>
       )}
     </main>

@@ -1,13 +1,16 @@
-import { useState } from 'react'
-import CatalogImage from '../components/CatalogImage.jsx'
+import { useLayoutEffect, useRef, useState } from 'react'
+import BookSpine from '../components/BookSpine.jsx'
+import BookDialog from '../components/BookDialog.jsx'
+import './library.css'
 import { newsPath } from '../services/navigation.js'
 import ActionIcon from '../components/ActionIcon.jsx'
 import SiteLink from '../components/SiteLink.jsx'
+import LoadingIndicator from '../components/LoadingIndicator.jsx'
 import CollectionStatus from '../components/CollectionStatus.jsx'
 import { getPhilosophers, getWorks, normalize } from '../services/content.js'
 import useCollection from '../services/useCollection.js'
 
-export default function LibraryPage({ subjects, subjectId: subject_id, articles, onOpen: on_open }) {
+export default function LibraryPage({ subjects, subjectId: subject_id, articles }) {
   if (!subjects && subject_id) {
     return (
       <main className="container editorial-page">
@@ -65,12 +68,42 @@ export default function LibraryPage({ subjects, subjectId: subject_id, articles,
     )
   }
 
-  return <Bookshelves onOpen={on_open} />
+  return <Bookshelves />
 }
 
-function Bookshelves({ onOpen: on_open }) {
+function Shelf({ books, onOpen }) {
+  const shelf_ref = useRef(null)
+  const [columns, set_columns] = useState(1)
+
+  useLayoutEffect(() => {
+    const shelf = shelf_ref.current
+
+    function measure() {
+      const tracks = window.getComputedStyle(shelf).gridTemplateColumns
+      set_columns(tracks === 'none' ? 1 : tracks.split(' ').length)
+    }
+
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(shelf)
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <ul className="library-shelf" ref={shelf_ref}>
+      {books.map((work, index) => (
+        <li key={work.id} style={{ '--shelf-delay': `${index % columns * 65}ms` }}>
+          <BookSpine key={work.image} book={work} index={index} onOpen={onOpen} />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Bookshelves() {
   const { items: works, error, retry } = useCollection(getWorks)
   const { items: people } = useCollection(getPhilosophers)
+  const [selection, set_selection] = useState(null)
   const [query, set_query] = useState('')
   const [kind, set_kind] = useState('')
   const authors = new Map((people ?? []).map(person => [person.id, person.title]))
@@ -88,7 +121,6 @@ function Bookshelves({ onOpen: on_open }) {
 
   return (
     <main className="container editorial-page library-page bookshelf-page">
-      <SiteLink className="text-link back-link" to="/explorar"><ActionIcon name="left" /> Explorar</SiteLink>
       <h1>Biblioteca</h1>
       <div className="catalog-controls">
         <input type="search" aria-label="Buscar obras" placeholder="Buscar por título ou autor" value={query} onChange={event => set_query(event.target.value)} />
@@ -97,24 +129,19 @@ function Bookshelves({ onOpen: on_open }) {
           {kinds.map(value => <option key={value}>{value}</option>)}
         </select>
       </div>
-      <CollectionStatus items={works} error={error} onRetry={retry} name="obras" />
+      {works === null && !error ? (
+        <div className="library-loading">
+          <LoadingIndicator gif={`${import.meta.env.BASE_URL}logo-formando.gif`} label="Buscando obras…" />
+        </div>
+      ) : <CollectionStatus items={works} error={error} onRetry={retry} name="obras" modal />}
       {works?.length > 0 && shelves.size === 0 && <p className="catalog-status" role="status">Nenhuma obra encontrada.</p>}
       {kinds.filter(value => shelves.has(value)).map(value => (
         <section className="bookcase" key={value}>
           <h2>{value}</h2>
-          <ul className="bookshelf">
-            {shelves.get(value).map(work => (
-              <li key={work.id}>
-                <button className="shelf-book" type="button" onClick={() => on_open(work)}>
-                  <CatalogImage item={work} type="book" />
-                  <strong>{work.title}</strong>
-                  {work.author && <small>{work.author}</small>}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <Shelf books={shelves.get(value)} onOpen={set_selection} />
         </section>
       ))}
+      {selection && <BookDialog {...selection} onClose={() => set_selection(null)} />}
     </main>
   )
 }

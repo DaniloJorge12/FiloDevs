@@ -867,10 +867,11 @@ body:has(.reading-dialog[open]) { overflow: hidden; }
 
 .lesson-player { position: relative; background: var(--ink); }
 
-.lesson-player video {
+.lesson-player :is(video, iframe) {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
+  border: 0;
 }
 
 .lesson-player .inline-loading {
@@ -882,7 +883,7 @@ body:has(.reading-dialog[open]) { overflow: hidden; }
   pointer-events: none;
 }
 
-.lesson-player > p[role="alert"] {
+.lesson-player > .catalog-status {
   margin: 0;
   padding: 10px 20px;
   color: white;
@@ -1007,9 +1008,17 @@ body:has(.reading-dialog[open]) { overflow: hidden; }
   text-align: left;
 }
 
+.lesson-tile .lesson-banner {
+  height: clamp(52px, 15vh, 128px);
+  border-radius: 12px;
+  margin: 0;
+  overflow: hidden;
+  background: var(--ink);
+}
+
 .lesson-tile img {
   width: 100%;
-  height: clamp(52px, 15vh, 128px);
+  height: 100%;
   border-radius: 12px;
   object-fit: cover;
   transition: opacity 180ms ease;
@@ -1045,11 +1054,13 @@ body:has(.reading-dialog[open]) { overflow: hidden; }
   aspect-ratio: 16 / 9;
 }
 
-.lesson-player > p[role="alert"] {
+.lesson-player > .catalog-status {
   position: absolute;
   inset: auto 0 0;
   background: var(--ink);
 }
+
+.lesson-player > .catalog-status .text-link { color: inherit; }
 
 .debate-page > .eyebrow, .quiz-page > .eyebrow { margin-bottom: 16px; }
 

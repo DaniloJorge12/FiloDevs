@@ -1,9 +1,9 @@
 import { preloadImages } from './preload.js'
 
-export { getHome, getLibrary, getExplore, getLessons } from '../data/placeholders.js'
+export { getHome, getLibrary } from '../data/placeholders.js'
 
 const configured_api = import.meta.env?.VITE_API_URL?.replace(/\/+$/, '')
-const news_api = configured_api || (import.meta.env?.DEV ? '' : 'https://filodevs-backend.onrender.com')
+const api = `${import.meta.env.BASE_URL}api`
 let news_request
 const collection_requests = new Map()
 
@@ -19,19 +19,21 @@ async function prepare_images(items) {
   }))
 }
 
-async function fetch_collection(endpoint, map_record) {
-  const response = await fetch(`${configured_api || ''}/api/${endpoint}`, { signal: AbortSignal.timeout(60000) })
+async function fetch_collection(endpoint, map_record, field) {
+  const base = configured_api && ['filosofos', 'obras'].includes(endpoint) ? `${configured_api}/api` : api
+  const response = await fetch(`${base}/${endpoint}`, { signal: AbortSignal.timeout(20000) })
   const payload = await response.json()
   if ([400, 404].includes(response.status) && payload.message === 'Nenhum registro encontrado.') return []
   if (!response.ok) throw new Error(`Erro ao buscar ${endpoint} (HTTP ${response.status})`)
-  const records = Array.isArray(payload) ? payload : payload[endpoint]
+  const records = Array.isArray(payload) ? payload : payload[field]
   if (!Array.isArray(records)) throw new Error(`Formato inválido na lista de ${endpoint}`)
-  return prepare_images(records.map(map_record))
+  const items = records.map(map_record)
+  return endpoint === 'videos' ? items : prepare_images(items)
 }
 
-function collection(endpoint, map_record) {
+function collection(endpoint, map_record, field = endpoint) {
   if (!collection_requests.has(endpoint)) {
-    collection_requests.set(endpoint, fetch_collection(endpoint, map_record).catch(error => {
+    collection_requests.set(endpoint, fetch_collection(endpoint, map_record, field).catch(error => {
       collection_requests.delete(endpoint)
       throw error
     }))
@@ -70,6 +72,7 @@ export function getPhilosophers() {
       description: body[0] || '',
       category: school || period || 'Filósofos',
       school,
+      schoolId: record.correnteId,
       period,
       years: [display_year(birth_year), display_year(death_year)].filter(Boolean).join(' – '),
       image: record.urlImagem || record.imagem || null,
@@ -99,8 +102,64 @@ export function getWorks() {
   })
 }
 
+function web_url(value) {
+  try {
+    const url = new URL(value)
+    return ['https:', 'http:'].includes(url.protocol) ? url.href : null
+  } catch {
+    return null
+  }
+}
+
+export function getLessons() {
+  return collection('videos', record => ({
+    id: record.id,
+    title: record.titulo,
+    image: web_url(record.banner),
+    src: web_url(record.url),
+  }))
+}
+
+export function getSchools() {
+  return collection('correntes-filosoficas', record => ({
+    id: record.id,
+    title: record.nome,
+    description: record.descricao,
+  }), 'correntes')
+}
+
+export function getQuestions() {
+  return collection('questoes', record => ({
+    id: record.id,
+    prompt: record.enunciado,
+    source: [record.banca, record.ano].filter(Boolean).join(' · '),
+    options: Object.fromEntries([...'ABCDE'].map(letter => [letter, record[`alternativa${letter}`]])
+      .filter(([, option]) => option)),
+  }))
+}
+
+async function submit_answers(path, body) {
+  const response = await fetch(`${api}/questoes/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(20000),
+  })
+  const payload = await response.json()
+  if (!response.ok || !payload.resultado) throw new Error('Não foi possível corrigir as respostas.')
+  return payload.resultado
+}
+
+export function correctQuiz(respostas) {
+  return submit_answers('corrigir', { respostas })
+}
+
+export function correctQuestion(id, resposta) {
+  return submit_answers(`${id}/responder`, { resposta })
+}
+
 async function fetch_news() {
-  const response = await fetch(`${news_api}/api/noticias`, { signal: AbortSignal.timeout(60000) })
+  const response = await fetch(`${api}/noticias`, { signal: AbortSignal.timeout(60000) })
 
   if (response.status === 404) {
     const payload = await response.json()
@@ -120,10 +179,7 @@ async function fetch_news() {
       image: record.urlImagem || null,
       publishedAt: record.dataPublicacao,
       sourceUrl: record.urlNoticia,
-      body: record.conteudoCompleto
-        .split(/\r?\n/)
-        .map((paragraph) => paragraph.trim())
-        .filter(Boolean),
+      body: paragraphs(record.conteudoCompleto),
     }))
     .sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt) || b.id - a.id)
 

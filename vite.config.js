@@ -6,6 +6,7 @@ import { Agent } from 'node:https'
 import tls from 'node:tls'
 
 const backend_agent = new Agent({
+  proxyEnv: process.env,
   ca: [
     ...(tls.getCACertificates?.('default') ?? tls.rootCertificates),
     ...(tls.getCACertificates?.('system') ?? []),
@@ -34,12 +35,7 @@ export default defineConfig(({ mode }) => ({
   ],
   server: {
     proxy: {
-      '^/api/usuarios(?:/login)?/?(?:\\?|$)': {
-        target: 'https://filodevs-backend.onrender.com',
-        changeOrigin: true,
-        agent: backend_agent,
-      },
-      '^/api/(noticias|filosofos|obras)(?:/|\\?|$)': {
+      '^/api/(usuarios|noticias|filosofos|obras|videos|questoes|correntes-filosoficas)(?:/|\\?|$)': {
         target: 'https://filodevs-backend.onrender.com',
         changeOrigin: true,
         agent: backend_agent,

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import background from '../assets/connection-background.webp'
 
-export default function ConnectionDialog({ retrying, closing, onRetry: on_retry, onContinue: on_continue, onClosed: on_closed }) {
+export default function ConnectionDialog({ retrying, closing, name = 'as notícias', onRetry: on_retry, onContinue: on_continue, onClosed: on_closed }) {
   const dialog_ref = useRef(null)
   const title_ref = useRef(null)
 
@@ -34,8 +34,8 @@ export default function ConnectionDialog({ retrying, closing, onRetry: on_retry,
         </h2>
         <p id="connection-message">
           {retrying
-            ? 'Estamos tentando carregar as notícias.'
-            : 'Não foi possível carregar as notícias. Você ainda pode navegar pelo FiloDevs.'}
+            ? `Estamos tentando carregar ${name}.`
+            : `Não foi possível carregar ${name}. Você ainda pode navegar pelo FiloDevs.`}
         </p>
       </div>
       <div className="connection-dialog-actions">

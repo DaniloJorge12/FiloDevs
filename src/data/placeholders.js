@@ -1,16 +1,4 @@
-import responsabilidade from '../assets/responsabilidade.webp'
 import aprendizado from '../assets/aprendizado.webp'
-import privacidade from '../assets/privacidade.webp'
-
-const ethics = {
-  category: 'Lição em destaque',
-  title: 'Ética: como escolher quando não é simples?',
-  description: 'Entenda virtude, dever e consequências com exemplos da vida real.',
-  body: [
-    'Imagine que um amigo pede a resposta de uma atividade que será avaliada. O que vale mais nessa situação: ajudar o amigo, respeitar a regra ou pensar no que pode acontecer com a turma?',
-    'A ética das virtudes pergunta que tipo de pessoa você quer ser. A ética do dever olha para as regras que orientam a decisão. Já o consequencialismo avalia os efeitos da ação. Como cada perspectiva responderia ao pedido do seu amigo?',
-  ],
-}
 
 const debate = {
   category: 'Ponto de debate',
@@ -23,7 +11,7 @@ const debate = {
 }
 
 export async function getHome() {
-  return { ethics, debate }
+  return { debate }
 }
 
 const subjects = [
@@ -122,142 +110,6 @@ const subjects = [
   },
 ]
 
-const explore = [
-  {
-    id: 'dicas',
-    title: 'Dicas',
-    description: 'Leia melhor, argumente com clareza e prepare-se para o vestibular.',
-    items: [
-      { title: 'Encontre a tese', text: 'Depois de ler, escreva em uma frase o que o autor está tentando defender.' },
-      {
-        title: 'Teste o argumento',
-        text: 'Procure um exemplo em que a conclusão falhe e releia as razões apresentadas.',
-      },
-    ],
-  },
-  {
-    id: 'videos',
-    title: 'Vídeos',
-    description: 'Aulas curtas sobre questões de filosofia.',
-    items: [],
-  },
-  {
-    id: 'carreiras',
-    title: 'Carreiras',
-    description: 'Conecte pensamento crítico e formação técnica.',
-    items: [
-      {
-        title: 'Desenvolvimento de sistemas',
-        text: 'Ao projetar um sistema, pense em quais dados ele realmente precisa coletar e quem terá acesso a eles.',
-      },
-      {
-        title: 'Comunicação',
-        text: 'Compare fontes e observe quais pontos de vista ficaram de fora antes de publicar uma informação.',
-      },
-    ],
-  },
-  {
-    id: 'estagio',
-    title: 'Estágio',
-    description: 'Prepare seus próximos passos no mundo do trabalho.',
-    items: [
-      {
-        title: 'Organize seus projetos',
-        text: 'Escolha um trabalho da escola e descreva o problema, sua contribuição e o resultado.',
-      },
-      {
-        title: 'Prepare-se para a conversa',
-        text: 'Leve um exemplo de como resolveu um problema em equipe e uma pergunta sobre a rotina da vaga.',
-      },
-    ],
-  },
-]
-
 export async function getLibrary() {
   return subjects
 }
-
-export async function getExplore() {
-  return explore
-}
-
-export async function getLessons() {
-  const topics = [
-    ['etica', 'Ética no dia a dia', 'Virtude, dever e consequências a partir de uma escolha na escola.', aprendizado],
-    [
-      'argumentacao',
-      'Como construir um argumento',
-      'Identifique a tese, as razões que a sustentam e uma possível objeção.',
-      responsabilidade,
-    ],
-    ['politica', 'Justiça e participação', 'Pense em quem decide as regras e em quem é afetado por elas.', privacidade],
-    [
-      'conhecimento',
-      'O que conta como evidência?',
-      'Compare fontes e examine o que sustenta uma afirmação.',
-      aprendizado,
-    ],
-    ['estetica', 'Arte e interpretação', 'Observe como a forma e o contexto mudam o sentido de uma obra.', privacidade],
-    [
-      'tecnologia',
-      'Quem decide sobre a tecnologia?',
-      'Uma conversa sobre regras, escolhas e responsabilidade.',
-      responsabilidade,
-    ],
-    [
-      'virtude',
-      'Aristóteles e os hábitos',
-      'Reflita sobre a relação entre as escolhas de hoje e o caráter.',
-      aprendizado,
-    ],
-    [
-      'privacidade',
-      'Privacidade na escola',
-      'Discuta o que muda quando uma foto da turma circula na internet.',
-      privacidade,
-    ],
-  ]
-
-  return topics.map(([id, title, description, image]) => ({
-    id,
-    title,
-    description,
-    image,
-    webm: id === 'etica' ? `${import.meta.env.BASE_URL}aulas/etica-no-dia-a-dia.webm` : null,
-    src: id === 'etica' ? `${import.meta.env.BASE_URL}aulas/etica-no-dia-a-dia.mp4` : null,
-  }))
-}
-
-export const quiz_questions = [
-  {
-    prompt: 'Ao respeitar uma regra que poderia valer para todos, de qual perspectiva o estudante se aproxima?',
-    options: [
-      'Buscar apenas prazer imediato.',
-      'Agir por dever, segundo Kant.',
-      'Obedecer por medo de punição.',
-      'Seguir a preferência da maioria.',
-    ],
-    correct: 1,
-  },
-  {
-    prompt: 'Qual alternativa apresenta uma razão para defender a tese de que a escola deve incentivar o debate?',
-    options: [
-      'A escola deve incentivar o debate.',
-      'O debate é assunto desta semana.',
-      'O debate ajuda a avaliar argumentos e a ouvir objeções.',
-      'Todo mundo concorda comigo.',
-    ],
-    correct: 2,
-  },
-  {
-    prompt:
-      'A escola precisa escolher entre ampliar a biblioteca e reformar a quadra. Qual decisão amplia a participação?',
-    options: [
-      'Ouvir as turmas, publicar os critérios e explicar a decisão.',
-      'Ouvir apenas quem usa a quadra.',
-      'Escolher em segredo para evitar discussão.',
-      'Pedir que uma pessoa decida por todos.',
-    ],
-    correct: 0,
-  },
-]
