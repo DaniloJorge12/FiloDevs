@@ -1,3 +1,5 @@
+import CatalogFilter from '../components/CatalogFilter.jsx'
+import Pagination from '../components/Pagination.jsx'
 import ActionIcon from '../components/ActionIcon.jsx'
 import { useEffect, useRef, useState } from 'react'
 import LoadingIndicator from '../components/LoadingIndicator.jsx'
@@ -21,7 +23,6 @@ export default function NewsPage({
   const [display, set_display] = useState(null)
 
   const [selected_sources, set_selected_sources] = useState([])
-  const filter_menu = useRef(null)
   const pending = request ? display?.revision !== request.revision : initial_result === undefined
 
   useEffect(() => {
@@ -99,62 +100,17 @@ export default function NewsPage({
   }
 
   const page_count = Math.ceil(articles.length / page_size)
-  const first_page = Math.max(1, Math.min(page - 2, page_count - 4))
-  const page_numbers = Array.from({ length: Math.min(page_count, 5) }, (_, index) => first_page + index)
   const visible_articles = articles.slice((page - 1) * page_size, page * page_size)
 
   return (
     <main className="container news-page">
-      <p className="eyebrow">Leia o presente</p>
       <h1>Notícias</h1>
-      <p className="news-intro">Ideias, acontecimentos e reflexões do mundo atual.</p>
 
       <div className="news-toolbar">
         <div className="news-source-filters" role="group" aria-label="Filtrar por fonte">
-          <details
-            ref={filter_menu}
-            className="news-filter-menu"
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && filter_menu.current.open) {
-                filter_menu.current.open = false
-                filter_menu.current.querySelector('summary').focus()
-              }
-            }}
-          >
-            <summary>
-              <svg
-                viewBox="0 0 24 24"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                aria-hidden="true"
-              >
-                <path d="M3 5h18l-7 8v6l-4-2v-4z" />
-              </svg>
-              Adicionar filtro{' '}
-              <span aria-hidden="true">
-                <ActionIcon name="down" />
-              </span>
-            </summary>
-            <div className="news-filter-options">
-              {available_sources.length === 0 && <p>Nenhuma fonte disponível.</p>}
-              {available_sources.map((source) => (
-                <button
-                  key={source}
-                  type="button"
-                  onClick={() => {
-                    toggle_source(source)
-                    filter_menu.current.open = false
-                    filter_menu.current.querySelector('summary').focus()
-                  }}
-                >
-                  {source}
-                </button>
-              ))}
-            </div>
-          </details>
+          <CatalogFilter label="Filtrar por fonte"
+            options={available_sources.map(source => ({ value: source, label: source }))}
+            onChange={toggle_source} />
           {selected_sources.map((source) => (
             <button
               className="news-filter-chip"
@@ -163,7 +119,6 @@ export default function NewsPage({
               aria-label={`Remover filtro ${source}`}
               onClick={() => {
                 toggle_source(source)
-                filter_menu.current.querySelector('summary').focus()
               }}
             >
               {source}{' '}
@@ -234,39 +189,7 @@ export default function NewsPage({
                 <NewsCard key={article.id} article={article} />
               ))}
             </section>
-            {page_count > 1 && (
-              <nav className="news-pagination" aria-label="Paginação das notícias">
-                <button
-                  className="news-page-step"
-                  type="button"
-                  aria-label="Página anterior"
-                  disabled={page === 1}
-                  onClick={() => change_page(page - 1)}
-                >
-                  <ActionIcon name="previous" />
-                </button>
-                {page_numbers.map((number) => (
-                  <button
-                    key={number}
-                    type="button"
-                    aria-label={`Página ${number} de ${page_count}`}
-                    aria-current={page === number ? 'page' : undefined}
-                    onClick={() => change_page(number)}
-                  >
-                    {number}
-                  </button>
-                ))}
-                <button
-                  className="news-page-step"
-                  type="button"
-                  aria-label="Próxima página"
-                  disabled={page === page_count}
-                  onClick={() => change_page(page + 1)}
-                >
-                  <ActionIcon name="next" />
-                </button>
-              </nav>
-            )}
+            <Pagination page={page} count={page_count} onChange={change_page} label="Paginação das notícias" />
           </div>
         </div>
       )}

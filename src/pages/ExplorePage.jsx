@@ -73,12 +73,67 @@ export default function ExplorePage({ gif }) {
     const reduced_motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
     let current_scene
+    let wheel_idle
+    let wheel_total = 0
+    let wheel_used = false
+    let touch_y = null
+    const stops = [0, .44, .91]
+
+    function bounds() {
+      const sticky_top = Number.parseFloat(window.getComputedStyle(stage).top) || 0
+      return {
+        start: window.scrollY + page.getBoundingClientRect().top - sticky_top,
+        distance: Math.max(1, page.offsetHeight - stage.offsetHeight),
+      }
+    }
+
+    function step(direction) {
+      const { start, distance } = bounds()
+      const current = (window.scrollY - start) / distance
+      const index = current < .25 ? 0 : current < .71 ? 1 : 2
+      const next = index + direction
+      const target = next < 0 ? 0 : next >= stops.length
+        ? start + distance + Math.min(160, stage.offsetHeight / 3)
+        : start + stops[next] * distance
+      window.scrollTo({ top: target, behavior: 'smooth' })
+    }
+
+    function on_wheel(event) {
+      if (reduced_motion.matches || event.ctrlKey || event.defaultPrevented ||
+          document.querySelector('dialog[open]') || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+      const { start, distance } = bounds()
+      if (!wheel_used && (window.scrollY < start - 2 || window.scrollY > start + distance + 2)) return
+
+      event.preventDefault()
+      window.clearTimeout(wheel_idle)
+      wheel_idle = window.setTimeout(() => {
+        wheel_used = false
+        wheel_total = 0
+      }, 190)
+
+      if (wheel_used) return
+      wheel_total += event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stage.offsetHeight : 1)
+      if (Math.abs(wheel_total) >= 14) {
+        wheel_used = true
+        step(Math.sign(wheel_total))
+      }
+    }
+
+    function on_touch_start(event) {
+      touch_y = event.touches.length === 1 ? event.touches[0].clientY : null
+    }
+
+    function on_touch_end(event) {
+      if (touch_y === null || reduced_motion.matches || document.querySelector('dialog[open]')) return
+      const movement = touch_y - event.changedTouches[0].clientY
+      touch_y = null
+      if (Math.abs(movement) >= 30) step(Math.sign(movement))
+    }
 
     function update() {
       frame = 0
-      const distance = Math.max(1, page.offsetHeight - stage.offsetHeight)
-      const sticky_top = Number.parseFloat(window.getComputedStyle(stage).top) || 0
-      const progress = Math.max(0, sticky_top - page.getBoundingClientRect().top) / distance
+      const { start, distance } = bounds()
+      const progress = Math.max(0, window.scrollY - start) / distance
       const intro = 1 - fade(progress, .025, .29)
       const catalog = fade(progress, .10, .32) * (1 - fade(progress, .56, .78))
       const map = fade(progress, .60, .81)
@@ -99,11 +154,18 @@ export default function ExplorePage({ gif }) {
     }
 
     update()
+    window.addEventListener('wheel', on_wheel, { passive: false })
+    stage.addEventListener('touchstart', on_touch_start, { passive: true })
+    stage.addEventListener('touchend', on_touch_end, { passive: true })
     window.addEventListener('scroll', schedule, { passive: true })
     window.addEventListener('resize', schedule)
     reduced_motion.addEventListener('change', schedule)
     return () => {
+      window.clearTimeout(wheel_idle)
       window.cancelAnimationFrame(frame)
+      window.removeEventListener('wheel', on_wheel)
+      stage.removeEventListener('touchstart', on_touch_start)
+      stage.removeEventListener('touchend', on_touch_end)
       window.removeEventListener('scroll', schedule)
       window.removeEventListener('resize', schedule)
       reduced_motion.removeEventListener('change', schedule)

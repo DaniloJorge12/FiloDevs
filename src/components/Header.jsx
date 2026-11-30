@@ -3,9 +3,9 @@ import MajuAssistant from './MajuAssistant.jsx'
 import SiteLinks from './SiteLinks.jsx'
 import logo from '../assets/logo.webp'
 
-export default function Header({ page, account, onLogin: on_login }) {
+export default function Header({ page, account, welcoming }) {
   return (
-    <div className="header-area">
+    <div className="header-area" data-welcoming={welcoming ? '' : undefined} inert={welcoming}>
       <header className="site-header">
         <div className="container header-inner">
           <SiteLink className="brand header-brand" to="/inicio">
@@ -13,9 +13,11 @@ export default function Header({ page, account, onLogin: on_login }) {
             <span>FiloDevs</span>
           </SiteLink>
           <SiteLinks page={['filosofos', 'biblioteca', 'noticias', 'debate', 'simulado', 'aulas'].includes(page) ? 'explorar' : page} label="Menu principal">
-            {account
-              ? <SiteLink to="/conta" aria-current={page === 'conta' ? 'page' : undefined}>Minha conta</SiteLink>
-              : <button type="button" className="header-login" aria-haspopup="dialog" onClick={on_login}>Entrar</button>}
+            <SiteLink className="header-account" to={account ? '/conta' : '/login'}
+              aria-current={page === 'conta' || page === 'login' || page === 'cadastro' ? 'page' : undefined}>
+              <span>Conta</span>
+              {account?.usuario?.nome && <span aria-hidden="true">{account.usuario.nome}</span>}
+            </SiteLink>
           </SiteLinks>
           <MajuAssistant />
         </div>

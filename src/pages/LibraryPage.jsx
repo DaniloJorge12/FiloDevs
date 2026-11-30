@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import CatalogFilter, { CatalogSearch } from '../components/CatalogFilter.jsx'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import BookSpine from '../components/BookSpine.jsx'
 import BookDialog from '../components/BookDialog.jsx'
 import './library.css'
@@ -10,7 +11,7 @@ import CollectionStatus from '../components/CollectionStatus.jsx'
 import { getPhilosophers, getWorks, normalize } from '../services/content.js'
 import useCollection from '../services/useCollection.js'
 
-export default function LibraryPage({ subjects, subjectId: subject_id, articles }) {
+export default function LibraryPage({ subjects, subjectId: subject_id, articles, ready }) {
   if (!subjects && subject_id) {
     return (
       <main className="container editorial-page">
@@ -68,7 +69,7 @@ export default function LibraryPage({ subjects, subjectId: subject_id, articles 
     )
   }
 
-  return <Bookshelves />
+  return <Bookshelves ready={ready} />
 }
 
 function Shelf({ books, onOpen }) {
@@ -100,9 +101,17 @@ function Shelf({ books, onOpen }) {
   )
 }
 
-function Bookshelves() {
+function Bookshelves({ ready }) {
   const { items: works, error, retry } = useCollection(getWorks)
   const { items: people } = useCollection(getPhilosophers)
+  const [entered, set_entered] = useState(false)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => set_entered(true), 240)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  const loading = !entered || !ready || (works === null && !error)
   const [selection, set_selection] = useState(null)
   const [query, set_query] = useState('')
   const [kind, set_kind] = useState('')
@@ -123,19 +132,18 @@ function Bookshelves() {
     <main className="container editorial-page library-page bookshelf-page">
       <h1>Biblioteca</h1>
       <div className="catalog-controls">
-        <input type="search" aria-label="Buscar obras" placeholder="Buscar por título ou autor" value={query} onChange={event => set_query(event.target.value)} />
-        <select aria-label="Tipo de obra" value={kind} onChange={event => set_kind(event.target.value)}>
-          <option value="">Todos os tipos</option>
-          {kinds.map(value => <option key={value}>{value}</option>)}
-        </select>
+        <CatalogSearch label="Buscar obras" placeholder="Buscar por título ou autor" value={query} onChange={event => set_query(event.target.value)} />
+        <CatalogFilter label="Tipo de obra" icon="book" selected={kind}
+          options={[{ value: '', label: 'Todos os tipos' }, ...kinds.map(value => ({ value, label: value }))]}
+          onChange={set_kind} />
       </div>
-      {works === null && !error ? (
+      {loading ? (
         <div className="library-loading">
           <LoadingIndicator gif={`${import.meta.env.BASE_URL}logo-formando.gif`} label="Buscando obras…" />
         </div>
       ) : <CollectionStatus items={works} error={error} onRetry={retry} name="obras" modal />}
-      {works?.length > 0 && shelves.size === 0 && <p className="catalog-status" role="status">Nenhuma obra encontrada.</p>}
-      {kinds.filter(value => shelves.has(value)).map(value => (
+      {!loading && works?.length > 0 && shelves.size === 0 && <p className="catalog-status" role="status">Nenhuma obra encontrada.</p>}
+      {!loading && kinds.filter(value => shelves.has(value)).map(value => (
         <section className="bookcase" key={value}>
           <h2>{value}</h2>
           <Shelf books={shelves.get(value)} onOpen={set_selection} />

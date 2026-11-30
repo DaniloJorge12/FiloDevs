@@ -14,9 +14,7 @@ export default function DebatePage({ article }) {
 
   return (
     <main className="container editorial-page debate-page">
-      <p className="eyebrow">Debate da semana / Tecnologia e ética</p>
       <h1>IA na escola: ajuda ou atalho?</h1>
-      <p className="editorial-intro">Escolha uma posição e compare as razões dos dois lados.</p>
 
       <section className="subject-situation">
         <h2>O dilema</h2>

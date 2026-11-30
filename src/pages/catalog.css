@@ -159,24 +159,10 @@
 
 .bookcase + .bookcase { margin-top: 34px; }
 .bookcase h2 { font: 28px var(--serif); }
-.thinkers-heading {
-  position: relative;
-  isolation: isolate;
-  padding-top: 12px;
-}
-
-.thinkers-heading::before {
-  position: absolute;
-  z-index: -1;
-  inset: -55px -6vw -12px 30%;
-  background: url('../assets/filosofos-cabecalho.webp') right center / cover no-repeat;
-  mask-image: linear-gradient(to right, transparent, #000 28%), linear-gradient(to bottom, #000 78%, transparent);
-  mask-composite: intersect;
-  content: '';
-}
-
-.thinkers-heading h1 { margin-block: 12px 8px; }
-.thinkers-intro { font: italic clamp(17px, 2vw, 24px)/1.35 var(--serif); }
+.thinkers-heading h1 { margin: 0; }
+.thinkers-heading .catalog-controls { margin-block: 20px 24px; }
+.philosopher-results { scroll-margin-top: calc(var(--header-height) + 16px); outline: none; }
+.philosopher-results button.news-card-link { width: 100%; text-align: left; cursor: pointer; }
 
 .thinkers-heading .catalog-controls {
   display: grid;
@@ -283,7 +269,6 @@
   .explore-books img { width: 72%; }
   .thinkers-heading .catalog-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .thinkers-heading .catalog-controls input { grid-column: 1 / -1; }
-  .thinkers-heading::before { inset-inline-start: 8%; opacity: .72; }
   .thinker-feature { grid-template-columns: minmax(0, 1fr); }
   .thinker-feature .catalog-image { height: auto; min-height: 0; aspect-ratio: 2 / 1; border-radius: 0; }
 }
@@ -495,7 +480,7 @@ html:has(.account-dialog[open]) { overflow: hidden; }
 
 .explore-page {
   --stage-height: calc(100svh - var(--header-height));
-  min-height: calc(var(--stage-height) + 240px);
+  min-height: calc(var(--stage-height) + clamp(360px, 65svh, 660px));
 }
 
 .explore-stage {
@@ -641,4 +626,81 @@ html:has(.account-dialog[open]) { overflow: hidden; }
   .explore-scene { position: static; min-height: var(--stage-height); opacity: 1; }
   .explore-scene .explore-destinations { transform: none; }
   .school-orbit li { animation: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .explore-stage { touch-action: pan-x pinch-zoom; }
+}
+
+.catalog-search {
+  display: flex;
+  align-items: center;
+  position: relative;
+  flex: 1 1 230px;
+  color: var(--muted);
+}
+
+.catalog-search > svg { position: absolute; left: 12px; width: 17px; height: 17px; pointer-events: none; }
+.catalog-controls .catalog-search input { width: 100%; padding-inline-start: 37px; }
+.catalog-filter { position: relative; min-width: 0; }
+.catalog-filter[open] { z-index: 5; }
+
+.catalog-filter summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 45px;
+  padding: 9px 12px;
+  border: 1px solid #d8c8da;
+  border-radius: 12px;
+  background: #fffaf5;
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.catalog-filter summary::-webkit-details-marker { display: none; }
+.catalog-filter summary > svg { flex: 0 0 16px; color: var(--plum); }
+.catalog-filter summary > svg:last-child { margin-left: auto; transition: transform 170ms ease; }
+.catalog-filter[open] summary > svg:last-child { transform: rotate(180deg); }
+.catalog-filter summary > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.catalog-filter summary:is(:hover, :focus-visible), .catalog-filter[open] summary { border-color: #986da5; background: #f7ecf3; }
+.catalog-filter summary:focus-visible, .catalog-filter-options button:focus-visible { outline: 2px solid #8d659e; outline-offset: 2px; }
+
+.catalog-filter-options {
+  position: absolute;
+  z-index: 1;
+  inset: calc(100% + 6px) 0 auto;
+  max-height: 265px;
+  overflow-y: auto;
+  padding: 5px;
+  border: 1px solid #e4d4e4;
+  border-radius: 11px;
+  background: #fffaf5;
+  box-shadow: 0 10px 24px #341c4222;
+}
+
+.catalog-filter-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.catalog-filter-options button:is(:hover, [aria-pressed="true"]) { background: #efdeed; }
+.catalog-filter-options p { padding: 8px; font-size: 13px; }
+.bookshelf-page .catalog-filter, .quiz-page .catalog-filter { min-width: min(170px, 100%); }
+.news-source-filters .catalog-filter-options { width: max(100%, 190px); }
+
+@media (max-width: 620px) {
+  .thinkers-heading .catalog-search { grid-column: 1 / -1; }
 }

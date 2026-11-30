@@ -1,4 +1,4 @@
-import { AccountPage, LoginDialog, RegisterPage } from './pages/AccountPages.jsx'
+import { AccountPage, AuthPage } from './pages/AccountPages.jsx'
 import { account_expiry, save_account, saved_account } from './services/account.js'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Header from './components/Header.jsx'
@@ -22,6 +22,7 @@ import { preloadCatalogImages } from './services/preload.js'
 const page_titles = {
   conta: 'Minha conta',
   cadastro: 'Criar conta',
+  login: 'Entrar',
   noticias: 'Notícias',
   biblioteca: 'Biblioteca',
   explorar: 'Explorar',
@@ -47,7 +48,7 @@ export default function App() {
   const current_path = useRef(path)
   const [transition, set_transition] = useState(null)
   const [account, set_account] = useState(saved_account)
-  const [login_open, set_login_open] = useState(false)
+  const [welcoming, set_welcoming] = useState(false)
 
   const account_ref = useRef(account)
   const change_account = useCallback((value, expected_token, expected_account) => {
@@ -75,6 +76,11 @@ export default function App() {
 
   const [route, subject_id] = path.split('?')[0].slice(1).split('/')
   const page = Object.hasOwn(page_titles, route) ? route : 'inicio'
+  const auth_page = page === 'login' || page === 'cadastro'
+  const finish_auth = useCallback(() => {
+    window.history.replaceState(null, '', siteUrl('/inicio'))
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  }, [])
   const article_route = page === 'noticias' && Boolean(subject_id)
   const article = article_route ? news?.articles.find((item) => newsPath(item) === path.split('?')[0]) : undefined
   const loading = !minimum_elapsed || !catalog
@@ -92,6 +98,13 @@ export default function App() {
         return
       }
 
+      if (/^\/(login|cadastro)$/.test(next) && /^\/(login|cadastro)$/.test(current)) {
+        current_path.current = next
+        set_path(next)
+        set_transition(null)
+        return
+      }
+
       const direction =
         page_index(next) < page_index(current) || (next === '/biblioteca' && current.startsWith('/biblioteca/'))
           ? -1
@@ -100,6 +113,7 @@ export default function App() {
       function show_page() {
         current_path.current = next
         set_path(next)
+        set_welcoming(false)
         set_transition({ direction, phase: 'enter' })
         timer = window.setTimeout(() => set_transition(null), 350)
       }
@@ -201,7 +215,7 @@ export default function App() {
           data-transition={transition?.phase}
           style={{ '--page-direction': transition?.direction ?? 1 }}
         >
-          <Header page={page} account={account} onLogin={() => set_login_open(true)} />
+          <Header page={page} account={account} welcoming={auth_page && welcoming} />
           <main className="home-page" hidden={page !== 'inicio'}>
             <Hero active={page === 'inicio'} />
             {catalog.home ? (
@@ -226,6 +240,7 @@ export default function App() {
           ))}
           {page === 'biblioteca' && (
             <LibraryPage
+              ready={transition?.phase !== 'enter'}
               subjects={catalog.library}
               subjectId={subject_id}
               articles={news?.articles ?? []}
@@ -236,17 +251,9 @@ export default function App() {
           {page === 'explorar' && <ExplorePage gif={loading_gif} />}
           {page === 'filosofos' && <PhilosophersPage key={path} gif={loading_gif} />}
           {page === 'aulas' && <LessonsPage key={path} gif={loading_gif} />}
-          {page === 'conta' && <AccountPage account={account} onChange={change_account} onLogin={() => set_login_open(true)} onDelete={delete_account} gif={loading_gif} />}
-          {page === 'cadastro' && <RegisterPage onLogin={() => set_login_open(true)} />}
-          {page !== 'aulas' && <Footer />}
-          {login_open && <LoginDialog onClose={() => set_login_open(false)} onLogin={value => {
-            change_account({ token: value.token, usuario: value.usuario })
-            set_login_open(false)
-            if (page === 'cadastro') {
-              window.history.replaceState(null, '', siteUrl('/conta'))
-              window.dispatchEvent(new PopStateEvent('popstate'))
-            }
-          }} />}
+          {page === 'conta' && <AccountPage account={account} onChange={change_account} onDelete={delete_account} gif={loading_gif} />}
+          {auth_page && <AuthPage register={page === 'cadastro'} gif={loading_gif} onAuthenticated={change_account} onWelcome={set_welcoming} onFinish={finish_auth} />}
+          {page !== 'aulas' && !auth_page && <Footer />}
         </div>
       )}
     </>

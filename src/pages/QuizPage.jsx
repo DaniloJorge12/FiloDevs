@@ -1,3 +1,4 @@
+import CatalogFilter from '../components/CatalogFilter.jsx'
 import { useRef, useState } from 'react'
 import ActionIcon from '../components/ActionIcon.jsx'
 import CollectionStatus, { CollectionError } from '../components/CollectionStatus.jsx'
@@ -55,16 +56,11 @@ export default function QuizPage({ gif }) {
 
   return (
     <main className="container editorial-page quiz-page">
-      <p className="eyebrow">Simulado / Filosofia</p>
       {!questions?.length ? (
         <CollectionStatus items={questions} error={error} onRetry={retry} name="questões" gif={gif} modal />
       ) : step < 0 ? (
         <>
-          <h1>
-            Pense. Escolha.
-            <br />
-            Aprenda de novo.
-          </h1>
+          <h1>Simulados</h1>
           <section className="subject-situation">
             <h2>{questions.length} {questions.length === 1 ? 'questão' : 'questões'}</h2>
             <p>Cada resposta leva à próxima questão. Você pode voltar e alterar uma resposta.</p>
@@ -73,10 +69,9 @@ export default function QuizPage({ gif }) {
             </button>
           </section>
           <div className="catalog-controls">
-            <select aria-label="Escolher questão para praticar" value={practice} onChange={event => set_practice(event.target.value)}>
-              <option value="">Escolher uma questão</option>
-              {questions.map((item, index) => <option key={item.id} value={item.id}>Questão {index + 1}</option>)}
-            </select>
+            <CatalogFilter label="Escolher uma questão" icon="book" selected={practice}
+              options={questions.map((item, index) => ({ value: String(item.id), label: `Questão ${index + 1}` }))}
+              onChange={set_practice} />
             <button className="text-link" type="button" disabled={!practice} onClick={() => start(practice)}>Praticar questão</button>
           </div>
           <SiteLink className="text-link related-link" to="/biblioteca">

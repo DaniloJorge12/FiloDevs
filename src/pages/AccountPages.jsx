@@ -1,11 +1,13 @@
 import LoadingIndicator from '../components/LoadingIndicator.jsx'
 import { CollectionError } from '../components/CollectionStatus.jsx'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import SiteLink from '../components/SiteLink.jsx'
-import ActionIcon from '../components/ActionIcon.jsx'
+import study_image from '../assets/aprendizado.webp'
+import './auth.css'
 import { profile_request, account_request } from '../services/account.js'
 
-function AccountForm({ register, onSuccess, onClose }) {
+function AccountForm({ register, onSuccess }) {
+  const [created, set_created] = useState(false)
   const [pending, set_pending] = useState(false)
   const [error, set_error] = useState('')
   const mounted = useRef(false)
@@ -27,8 +29,13 @@ function AccountForm({ register, onSuccess, onClose }) {
     set_pending(true)
     set_error('')
     try {
-      const result = await account_request(register ? '' : '/login', fields)
-      if (mounted.current) onSuccess(result)
+      if (register) {
+        await account_request('', fields)
+        if (!mounted.current) return
+        set_created(true)
+      }
+      const result = await account_request('/login', { email: fields.email, senha: fields.senha })
+      if (mounted.current) onSuccess(result, register)
     } catch (failure) {
       set_error(failure.message)
     } finally {
@@ -42,67 +49,75 @@ function AccountForm({ register, onSuccess, onClose }) {
       <label>E-mail<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
       <label>Senha<input name="senha" type="password" autoComplete={register ? 'new-password' : 'current-password'} required minLength={register ? 8 : undefined} maxLength={register ? 72 : undefined} /></label>
       {error && <p className="account-error" role="alert">{error}</p>}
-      <button className="account-primary" disabled={pending}>{pending ? 'Aguarde…' : register ? 'Criar conta' : 'Entrar'}</button>
-      {!register && <SiteLink className="text-link" to="/cadastro" onClick={onClose}>Criar conta <ActionIcon /></SiteLink>}
+      <button className="account-primary" disabled={pending || created}>{pending ? 'Aguarde…' : register ? 'Criar conta' : 'Entrar'}</button>
+      {created && !pending && error && <SiteLink className="text-link" to="/login">Conta criada. Entre com sua senha.</SiteLink>}
     </form>
   )
 }
 
-export function LoginDialog({ onClose, onLogin }) {
-  const dialog_ref = useRef(null)
-  useLayoutEffect(() => {
-    const dialog = dialog_ref.current
-    dialog.showModal()
-    return () => dialog.close()
-  }, [])
+export function AuthPage({ register, gif, onAuthenticated, onWelcome, onFinish }) {
+  const [name, set_name] = useState('')
+  const [show_message, set_show_message] = useState(false)
+  const [show_gif, set_show_gif] = useState(false)
+  const [gif_loaded, set_gif_loaded] = useState(false)
+
+  useEffect(() => {
+    if (!name) return
+    const announce = window.setTimeout(() => set_show_message(true), 420)
+    const play = window.setTimeout(() => set_show_gif(true), 1120)
+    return () => {
+      window.clearTimeout(announce)
+      window.clearTimeout(play)
+    }
+  }, [name])
+
+  useEffect(() => {
+    if (!show_gif) return
+    const timer = window.setTimeout(onFinish, gif_loaded ? 1800 : 5000)
+    return () => window.clearTimeout(timer)
+  }, [show_gif, gif_loaded, onFinish])
+
+  function authenticated(result, just_registered) {
+    onAuthenticated({ token: result.token, usuario: result.usuario })
+    if (just_registered) {
+      onWelcome(true)
+      set_name(result.usuario.nome)
+    } else onFinish()
+  }
 
   return (
-    <dialog className="account-dialog" ref={dialog_ref} aria-labelledby="login-title" onCancel={event => {
-      event.preventDefault()
-      onClose()
-    }} onClick={event => {
-      if (event.target === event.currentTarget) onClose()
-    }}>
-      <div className="account-surface">
-        <button type="button" className="account-close" aria-label="Fechar login" onClick={onClose}><ActionIcon name="close" /></button>
-        <h2 id="login-title">Entrar no FiloDevs</h2>
-        <AccountForm onSuccess={onLogin} onClose={onClose} />
+    <main className="auth-page" data-celebrating={name ? '' : undefined}>
+      <div className="auth-image" inert={Boolean(name)}>
+        <img src={study_image} alt="Dois estudantes lendo juntos" />
       </div>
-    </dialog>
-  )
-}
-
-export function RegisterPage({ onLogin }) {
-  const [created, set_created] = useState(false)
-  return (
-    <main className="container editorial-page account-page">
-      <div className="account-surface">
-        {created ? (
-          <div className="account-success" role="status">
-            <span aria-hidden="true">✦</span>
-            <h1>Conta criada!</h1>
-            <button type="button" className="account-primary" onClick={onLogin}>Entrar na conta</button>
-          </div>
-        ) : (
-          <>
-            <h1>Criar conta</h1>
-            <AccountForm register onSuccess={() => set_created(true)} />
-            <button type="button" className="text-link" onClick={onLogin}>Já tenho conta</button>
-          </>
-        )}
+      <div className="auth-panel" inert={Boolean(name)}>
+        <div className="auth-form-wrap" key={String(register)}>
+          <h1>{register ? 'Crie sua conta' : 'Entre no FiloDevs'}</h1>
+          <AccountForm register={register} onSuccess={authenticated} />
+          <p className="auth-switch">
+            {register ? 'Já tem uma conta?' : 'Chegou agora?'}{' '}
+            <SiteLink to={register ? '/login' : '/cadastro'}>{register ? 'Entrar' : 'Criar conta'}</SiteLink>
+          </p>
+        </div>
       </div>
+      {show_message && (
+        <div className="auth-welcome" data-playing={show_gif ? '' : undefined} role="status">
+          <h1>Bem-vindo(a), {name}!</h1>
+          {show_gif && <img src={gif} alt="" onLoad={() => set_gif_loaded(true)} onError={() => set_gif_loaded(true)} />}
+        </div>
+      )}
     </main>
   )
 }
 
-export function AccountPage({ account, onChange, onLogin, onDelete, gif }) {
+export function AccountPage({ account, onChange, onDelete, gif }) {
   return (
     <main className="container editorial-page account-page">
       <div className="account-surface">
         <h1>Minha conta</h1>
         {account?.usuario
           ? <AccountProfile key={account.token} account={account} onChange={onChange} onDelete={onDelete} gif={gif} />
-          : <button type="button" className="account-primary" onClick={onLogin}>Entrar</button>}
+          : <SiteLink className="account-primary" to="/login">Entrar</SiteLink>}
       </div>
     </main>
   )
