@@ -14,7 +14,7 @@ const section_titles = {
   aulas: 'Aulas',
 }
 
-export default function Header({ page, account, welcoming }) {
+export default function Header({ page, account, welcoming, onPhraseSave }) {
   return (
     <div className="header-area" data-welcoming={welcoming ? '' : undefined} inert={welcoming}>
       <header className="site-header">
@@ -35,7 +35,7 @@ export default function Header({ page, account, welcoming }) {
               {account?.usuario?.nome && <span aria-hidden="true">{account.usuario.nome}</span>}
             </SiteLink>
           </SiteLinks>
-          <MajuAssistant />
+          <MajuAssistant account={account} onPhraseSave={onPhraseSave} />
         </div>
       </header>
     </div>

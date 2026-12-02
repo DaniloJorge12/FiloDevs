@@ -1,6 +1,7 @@
-const endpoint = 'https://majuapidanpro.vercel.app/api/maju/chat'
 const prompt = 'Você é a Maju, tutora de filosofia do FiloDevs. Responda em português do Brasil, em até duas frases claras. Ajude com filósofos, correntes, conceitos e história da filosofia. Para outros temas, convide a fazer uma pergunta sobre filosofia. Quando houver notícias pertinentes nas fontes pesquisadas, use esse contexto na resposta. O site apresenta as fontes separadamente; não invente títulos ou links.'
 const news_prompt = 'Identifique apenas o assunto das notícias pesquisadas e o local, quando pertinente. Use a pergunta, o contexto da conversa e as fontes para identificar esse assunto. Retorne somente uma expressão com até 10 palavras, sem introdução, explicação, resumo, lista ou links. Exemplos: Atenas, na Grécia; ética na inteligência artificial. Não copie manchetes nem acrescente acontecimentos ou resultados. Não responda novamente à pergunta nem descreva as notícias.'
+
+const phrase_prompt = 'Crie uma frase filosófica original em português, em primeira pessoa, com até 18 palavras, inspirada nas três palavras do usuário. Retorne apenas a frase, sem aspas, autor ou explicação.'
 
 function news_intro(topic, sources) {
   if (sources.length === 0) return 'Não encontrei notícias relacionadas a esse assunto agora.'
@@ -93,7 +94,16 @@ export default async function maju_chat(request, response) {
     return send(400, { error: 'Escreva uma pergunta de até 500 caracteres.' })
   }
 
+  const profile_phrase = input.tag === 'frase-perfil'
+  if (profile_phrase) {
+    const words = question.split(/[\s,;]+/u).filter(Boolean)
+    if (words.length !== 3 || !words.every(word => /^[\p{L}\p{M}][\p{L}\p{M}-]{0,29}$/u.test(word))) {
+      return send(400, { error: 'Envie três palavras para criar sua frase.' })
+    }
+  }
+
   const key = process.env.MAJU_API_KEY?.trim()
+  const endpoint = process.env.MAJU_API_URL?.trim()
   function log_failure(status, error) {
     console.error('[maju-chat]', {
       status,
@@ -107,10 +117,14 @@ export default async function maju_chat(request, response) {
     log_failure(null, { code: 'missing_api_key', message: 'Autenticação da Maju não configurada no servidor.' })
     return send(503, { error: 'A Maju está indisponível no momento.' })
   }
+  if (!endpoint) {
+    log_failure(null, { code: 'missing_api_url', message: 'Endereço da API da Maju não configurado no servidor.' })
+    return send(503, { error: 'A Maju está indisponível no momento.' })
+  }
 
   const tag = input.tag === 'noticias' ? 'noticias' : 'web'
   const context = typeof input.context === 'string' ? input.context.trim().slice(0, 1600) : ''
-  const history = tag === 'web' && Array.isArray(input.history)
+  const history = !profile_phrase && tag === 'web' && Array.isArray(input.history)
     ? input.history.slice(-6).flatMap(turn => {
         if (typeof turn?.question !== 'string' || typeof turn.reply !== 'string') return []
         const previous_question = turn.question.trim().slice(0, 500)
@@ -133,12 +147,12 @@ export default async function maju_chat(request, response) {
           ...(tag === 'noticias' && context ? [{ role: 'assistant', content: context }] : []),
           { role: 'user', content: question },
         ],
-        prompt: tag === 'noticias' ? news_prompt : prompt,
+        prompt: profile_phrase ? phrase_prompt : tag === 'noticias' ? news_prompt : prompt,
         personality: false,
         tag,
         search_provider: 'free',
         search: tag === 'noticias' ? 'always' : 'never',
-        max_tokens: 256,
+        max_tokens: profile_phrase ? 96 : 256,
       }),
       signal: AbortSignal.timeout(35000),
       redirect: 'error',
@@ -164,6 +178,13 @@ export default async function maju_chat(request, response) {
       return send(502, { error: 'A Maju não respondeu. Tenta de novo?' })
     }
     let sources = []
+    if (profile_phrase) {
+      const phrase = data.reply.trim().replace(/^["“”]+|["“”]+$/gu, '').trim()
+      if (phrase.length > 180 || phrase.split(/\s+/u).length > 24 || /[\r\n]/u.test(phrase)) {
+        return send(502, { error: 'A frase ficou longa demais. Tente novamente com suas três palavras.' })
+      }
+      return send(200, { reply: phrase, sources: [] })
+    }
     try {
       sources = tag === 'noticias' ? source_cards(data?.sources) : []
     } catch {

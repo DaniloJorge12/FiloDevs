@@ -50,6 +50,33 @@
 
 .account-summary h2 { max-width: 100%; font: 36px/1.2 var(--serif); overflow-wrap: anywhere; }
 .account-summary-email { max-width: 100%; margin-top: 12px; color: var(--muted); font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.account-create-phrase {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: 44px;
+  margin-top: 25px;
+  padding: 11px 16px;
+  border: 1px solid #d6bedb;
+  border-radius: 8px;
+  background: linear-gradient(110deg, #eee1ef, #fbf4e9);
+  color: var(--plum);
+  font-size: 14px;
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+.account-create-phrase > svg { flex: none; width: 20px; height: 20px; animation: account-phrase-spark 3.5s ease-in-out infinite; }
+.account-create-phrase:hover { transform: translateY(-2px); border-color: #aa85b5; }
+.account-phrase { position: relative; max-width: 31ch; margin: 25px 0 0; padding: 0 28px; color: #674e70; font: italic 19px/1.6 var(--serif); animation: account-arrive 300ms ease both; overflow-wrap: anywhere; }
+.account-phrase p::before { content: '“'; }
+.account-phrase p::after { content: '”'; }
+.account-phrase-remove { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #eee4ef; color: var(--muted); opacity: 0; transition: opacity 180ms ease; }
+.account-phrase:is(:hover, :focus-within) .account-phrase-remove { opacity: 1; }
+.account-phrase > span { display: block; margin-top: 8px; font: 12px/1.5 'Segoe UI', sans-serif; }
+.account-phrase-error { margin-top: 12px; font-size: 13px; line-height: 1.5; }
+@keyframes account-phrase-spark { 0%, 65%, 100% { opacity: .7; transform: scale(1); } 80% { opacity: 1; transform: scale(1.12); } }
+@media (hover: none) { .account-phrase-remove { opacity: 1; } }
 .account-main { min-width: 0; animation: account-arrive 400ms ease 100ms both; }
 .account-main > h2 { margin-bottom: 24px; font: 32px/1.2 var(--serif); }
 .account-setting {

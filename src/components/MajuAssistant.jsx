@@ -4,10 +4,7 @@ import thinking_image from '../assets/maju-pensando-lendo.gif'
 import talking_image from '../assets/maju-falando.gif'
 import MajuNewsCard from './MajuNewsCard.jsx'
 import searching_image from '../assets/maju-buscador.gif'
-
-function preview_question(text) {
-  return /^teste(?: de)? noticia$/.test(text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR'))
-}
+import { profile_phrase_question, profile_phrase_intro, profileWords } from '../services/profilePhrase.js'
 
 async function chat_request(question, tag, signal, context, history) {
   let response, data
@@ -47,7 +44,7 @@ function source_cards(items) {
   return sources
 }
 
-export default function MajuAssistant() {
+export default function MajuAssistant({ account, onPhraseSave }) {
   const trigger_ref = useRef(null)
   const panel_ref = useRef(null)
   const content_ref = useRef(null)
@@ -59,6 +56,9 @@ export default function MajuAssistant() {
   const message_ref = useRef(null)
   const request_ref = useRef(null)
   const animated_message_ref = useRef(null)
+  const phrase_cache = useRef(new Map())
+  const [phrase_account, set_phrase_account] = useState(null)
+  const phrase_save_lock = useRef(false)
   const [open, set_open] = useState(false)
   const [expanded, set_expanded] = useState(false)
   const [history, set_history] = useState([])
@@ -75,6 +75,11 @@ export default function MajuAssistant() {
   const [news_reply, set_news_reply] = useState('')
   const [news_typed_length, set_news_typed_length] = useState(0)
   const [news_error, set_news_error] = useState('')
+  const [phrase_stage, set_phrase_stage] = useState(null)
+  const [phrase_saving, set_phrase_saving] = useState(false)
+  const [phrase_saved, set_phrase_saved] = useState(false)
+  const [phrase_error, set_phrase_error] = useState('')
+  const phrase_mode = Boolean(phrase_stage && account?.token === phrase_account)
   const answering = Boolean(reply && arrived)
   const characters = Array.from(reply)
   const finished = answering && typed_length >= characters.length
@@ -82,7 +87,7 @@ export default function MajuAssistant() {
   const news_characters = Array.from(news_reply)
   const news_finished = news_phase === 'answering' && news_reply && news_typed_length >= news_characters.length
 
-  const can_write = !sending && (!sent_message || Boolean(error) || (finished && (!news_open || news_finished || (news_phase === 'answering' && news_error))))
+  const can_write = !sending && !phrase_saving && (!sent_message || Boolean(error) || (finished && (!news_open || news_finished || (news_phase === 'answering' && news_error))))
 
   useLayoutEffect(() => {
     const thread = thread_ref.current
@@ -111,15 +116,63 @@ export default function MajuAssistant() {
     set_news_error('')
   }
 
+  useEffect(() => {
+    function start_phrase() {
+      if (!account?.token || phrase_save_lock.current) return
+      request_ref.current?.abort()
+      reset_answer()
+      set_phrase_account(account.token)
+      keep_compact.current = false
+      follow_thread.current = true
+      set_open(true)
+      set_closing(false)
+      set_expanded(false)
+      set_history([])
+      set_question('')
+      set_sending(false)
+      set_phrase_stage('words')
+      set_phrase_saved(false)
+      set_phrase_error('')
+      set_sent_message({ text: profile_phrase_question })
+      set_reply(profile_phrase_intro)
+      set_arrived(true)
+    }
+    window.addEventListener('maju:create-profile-phrase', start_phrase)
+    return () => window.removeEventListener('maju:create-profile-phrase', start_phrase)
+  }, [account?.token])
+
+  async function add_phrase() {
+    if (phrase_save_lock.current || phrase_saved || !finished || !account || account.token !== phrase_account) return
+    phrase_save_lock.current = true
+    set_phrase_saving(true)
+    set_phrase_error('')
+    try {
+      await onPhraseSave(reply, phrase_account)
+      set_phrase_saved(true)
+    } catch (failure) {
+      set_phrase_error(failure.message || 'Não foi possível adicionar a frase ao perfil.')
+    } finally {
+      phrase_save_lock.current = false
+      set_phrase_saving(false)
+    }
+  }
+
   async function ask_maju(event) {
     event.preventDefault()
     const text = question.trim()
     if (!text || !can_write) return
+    const words = phrase_mode ? profileWords(text) : null
+    if (phrase_mode && !words) {
+      set_error('Me envie só três palavras, separadas por vírgulas. Por exemplo: música, curiosidade, amizade.')
+      return
+    }
     const next_history = finished
       ? [...history, { question: sent_message.text, reply, news_reply, news_error, sources: related_sources }]
       : history
     set_history(next_history)
     reset_answer()
+    set_phrase_error('')
+    set_phrase_saved(false)
     keep_compact.current = false
     follow_thread.current = true
     set_sent_message({ text, origin: input_ref.current.getBoundingClientRect(), form: form_ref.current.getBoundingClientRect() })
@@ -129,10 +182,17 @@ export default function MajuAssistant() {
     const controller = new AbortController()
     request_ref.current = controller
     try {
-      if (preview_question(text)) {
-        await new Promise(resolve => window.setTimeout(resolve, 1200))
+      if (words) {
+        const cache_key = `${account?.usuario?.id}:${words.join(',').toLocaleLowerCase('pt-BR')}`
+        const cached = phrase_cache.current.get(cache_key)
+        const data = cached || await chat_request(words.join(', '), 'frase-perfil', controller.signal)
         if (controller.signal.aborted) return
-        set_reply('Sócrates viveu em Atenas, na Grécia. Para entender a cidade hoje, vale olhar também para as notícias e o contexto atual.')
+        if (!cached) {
+          if (phrase_cache.current.size >= 10) phrase_cache.current.delete(phrase_cache.current.keys().next().value)
+          phrase_cache.current.set(cache_key, data)
+        }
+        set_reply(data.reply)
+        set_phrase_stage('generated')
         return
       }
       const context_history = next_history.slice(-6).map(({ question, reply }) => ({ question, reply }))
@@ -159,16 +219,12 @@ export default function MajuAssistant() {
     set_news_error('')
     set_sending(true)
     try {
-      const data = preview_question(sent_message.text)
-        ? { reply: 'Encontrei algumas notícias sobre Atenas, na Grécia.', sources: [] }
-        : await chat_request(sent_message.text, 'noticias', controller.signal, reply)
+      const data = await chat_request(sent_message.text, 'noticias', controller.signal, reply)
       await new Promise(resolve => window.setTimeout(resolve, Math.max(0, 1600 - (performance.now() - started))))
       if (controller.signal.aborted) return
       set_news_reply(data.reply)
       try {
-        set_related_sources(preview_question(sent_message.text)
-          ? [{ title: 'Como a filosofia aparece no nosso dia a dia', to: '/noticias', preview: true }]
-          : source_cards(data.sources))
+        set_related_sources(source_cards(data.sources))
       } catch {
         set_related_sources([])
       }
@@ -274,7 +330,7 @@ export default function MajuAssistant() {
   useLayoutEffect(() => {
     const message = message_ref.current
     const panel = panel_ref.current
-    if (!sent_message || !message || !panel || !open) return
+    if (!sent_message?.origin || !sent_message.form || !message || !panel || !open) return
     if (animated_message_ref.current === sent_message) return
     animated_message_ref.current = sent_message
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -443,10 +499,22 @@ export default function MajuAssistant() {
                     )}
                   </div>
                 )}
-                {finished && !news_open && (
+                {finished && !news_open && !phrase_mode && (
                   <div className="maju-actions">
                     <button type="button" className="maju-news-action" onClick={ask_news}>Pesquisar notícia relacionada</button>
                   </div>
+                )}
+                {finished && phrase_mode && phrase_stage === 'generated' && (
+                  <div className="maju-actions maju-phrase-actions">
+                    <button type="button" className="maju-phrase-add" disabled={phrase_saving || phrase_saved} onClick={add_phrase}>
+                      {phrase_saved ? 'Adicionada ao perfil' : phrase_saving ? 'Adicionando…' : 'Adicionar ao perfil'}
+                    </button>
+                    {phrase_saved && <p role="status">Sua frase já aparece no perfil.</p>}
+                    {phrase_error && <p className="maju-error" role="alert">{phrase_error}</p>}
+                  </div>
+                )}
+                {finished && phrase_mode && (
+                  <button className="maju-phrase-exit" type="button" disabled={phrase_saving} onClick={() => { set_phrase_stage(null); set_phrase_error(''); set_error(''); set_question('') }}>Voltar à conversa</button>
                 )}
               </div>
             </div>
@@ -456,8 +524,8 @@ export default function MajuAssistant() {
                   ref={input_ref}
                   type="text"
                   aria-label="Sua pergunta para a Maju"
-                  placeholder={sent_message ? 'Escreva sua pergunta…' : 'Quem foi Sócrates?'}
-                  maxLength={500}
+                  placeholder={phrase_mode ? 'Suas três palavras…' : sent_message ? 'Escreva sua pergunta…' : 'Quem foi Sócrates?'}
+                  maxLength={phrase_mode ? 92 : 500}
                   value={question}
                   onChange={event => set_question(event.target.value)}
                 />

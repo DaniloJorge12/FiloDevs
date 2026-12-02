@@ -1,5 +1,5 @@
 import { AccountPage, AuthPage } from './pages/AccountPages.jsx'
-import { account_expiry, save_account, saved_account } from './services/account.js'
+import { account_expiry, save_account, saved_account, save_profile_phrase } from './services/account.js'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Header from './components/Header.jsx'
 import Hero from './components/Hero.jsx'
@@ -62,6 +62,14 @@ export default function App() {
   }, [])
 
   const token = account?.token
+  const save_phrase = useCallback(async (phrase, expected_token) => {
+    const current = account_ref.current
+    if (!current || current.token !== expected_token) throw new Error('Entre novamente para alterar sua frase.')
+    const result = await save_profile_phrase(current, phrase)
+    const latest = account_ref.current
+    if (!latest || latest.token !== expected_token) throw new Error('Sua sessão mudou. Entre novamente.')
+    change_account({ ...latest, usuario: { ...latest.usuario, frase: result.usuario.frase } }, expected_token)
+  }, [change_account])
   useEffect(() => {
     if (!token) return
     const timer = window.setTimeout(() => change_account(null, token), Math.max(0, account_expiry(token) - Date.now()))
@@ -215,7 +223,7 @@ export default function App() {
           data-transition={transition?.phase}
           style={{ '--page-direction': transition?.direction ?? 1 }}
         >
-          <Header page={page} account={account} welcoming={auth_page && welcoming} />
+          <Header page={page} account={account} welcoming={auth_page && welcoming} onPhraseSave={save_phrase} />
           <main className="home-page" hidden={page !== 'inicio'}>
             <Hero active={page === 'inicio'} />
             {catalog.home ? (
@@ -252,7 +260,7 @@ export default function App() {
           {page === 'explorar' && <ExplorePage gif={loading_gif} />}
           {page === 'filosofos' && <PhilosophersPage key={path} gif={loading_gif} />}
           {page === 'aulas' && <LessonsPage key={path} gif={loading_gif} />}
-          {page === 'conta' && <AccountPage account={account} onChange={change_account} onDelete={delete_account} />}
+          {page === 'conta' && <AccountPage account={account} onChange={change_account} onDelete={delete_account} onPhraseSave={save_phrase} />}
           {auth_page && <AuthPage register={page === 'cadastro'} gif={loading_gif} onAuthenticated={change_account} onWelcome={set_welcoming} onFinish={finish_auth} />}
           {page !== 'aulas' && !auth_page && <Footer />}
         </div>

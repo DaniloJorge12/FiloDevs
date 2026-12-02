@@ -5,6 +5,7 @@ import './auth.css'
 import './account.css'
 import ActionIcon from '../components/ActionIcon.jsx'
 import { profile_request, account_request } from '../services/account.js'
+import { openProfilePhrase } from '../services/profilePhrase.js'
 
 function AccountActionDialog({ action, user, pending, error, closing, anchor, trigger, onSave, onConfirm, onClose, onClosed }) {
   const dialog_ref = useRef(null)
@@ -205,13 +206,13 @@ export function AuthPage({ register, gif, onAuthenticated, onWelcome, onFinish }
   )
 }
 
-export function AccountPage({ account, onChange, onDelete }) {
+export function AccountPage({ account, onChange, onDelete, onPhraseSave }) {
   return (
     <main className="container editorial-page account-page">
       <h1 className="sr-only">Minha conta</h1>
       <div className="account-dashboard">
         {account?.usuario
-          ? <AccountProfile key={account.token} account={account} onChange={onChange} onDelete={onDelete} />
+          ? <AccountProfile key={account.token} account={account} onChange={onChange} onDelete={onDelete} onPhraseSave={onPhraseSave} />
           : <section className="account-panel account-signed-out">
             <span className="account-monogram" aria-hidden="true"><ActionIcon name="book" /></span>
             <h2>Acesse sua conta</h2>
@@ -224,7 +225,7 @@ export function AccountPage({ account, onChange, onDelete }) {
   )
 }
 
-function AccountProfile({ account, onChange, onDelete }) {
+function AccountProfile({ account, onChange, onDelete, onPhraseSave }) {
   const user = account.usuario
   const [editing, set_editing] = useState(null)
   const [closing, set_closing] = useState(false)
@@ -233,6 +234,9 @@ function AccountProfile({ account, onChange, onDelete }) {
   const [pending, set_pending] = useState(false)
   const [error, set_error] = useState('')
   const [saved, set_saved] = useState(false)
+  const [phrase_removing, set_phrase_removing] = useState(false)
+  const [phrase_error, set_phrase_error] = useState('')
+  const phrase_lock = useRef(false)
   const submitting = useRef(false)
   const edit_refs = useRef({})
   const options_ref = useRef(null)
@@ -268,6 +272,21 @@ function AccountProfile({ account, onChange, onDelete }) {
     await change('PUT', fields)
   }
 
+  async function remove_phrase() {
+    if (phrase_lock.current) return
+    phrase_lock.current = true
+    set_phrase_removing(true)
+    set_phrase_error('')
+    try {
+      await onPhraseSave(null, account.token)
+    } catch (failure) {
+      set_phrase_error(failure.message || 'Não foi possível remover sua frase.')
+    } finally {
+      phrase_lock.current = false
+      set_phrase_removing(false)
+    }
+  }
+
   async function change(method, fields) {
     if (submitting.current) return
     submitting.current = true
@@ -299,6 +318,16 @@ function AccountProfile({ account, onChange, onDelete }) {
         <div className="account-monogram" aria-hidden="true">{initials}</div>
         <h2>{user.nome}</h2>
         <p className="account-summary-email">{user.email}</p>
+        {user.frase ? <blockquote className="account-phrase">
+          <p>{user.frase}</p>
+          <button className="account-phrase-remove" type="button" aria-label="Remover frase do perfil" title="Remover frase" disabled={phrase_removing} onClick={remove_phrase}>
+            <ActionIcon name="close" />
+          </button>
+          {phrase_removing && <span role="status">Removendo…</span>}
+        </blockquote> : <button className="account-create-phrase" type="button" onClick={openProfilePhrase} disabled={pending || phrase_removing} aria-haspopup="dialog">
+          <ActionIcon name="sparkles" /> Criar frase com Maju
+        </button>}
+        {phrase_error && <p className="account-error account-phrase-error" role="alert">{phrase_error}</p>}
       </aside>
 
       <section className="account-main" ref={options_ref} aria-labelledby="account-options-title" aria-busy={pending}>

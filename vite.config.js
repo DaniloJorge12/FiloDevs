@@ -21,8 +21,8 @@ export default defineConfig(({ mode }) => ({
       name: 'maju-chat',
       configureServer(server) {
         const env = loadEnv(mode, server.config.root, 'MAJU_')
-        if (!process.env.MAJU_API_KEY && env.MAJU_API_KEY) {
-          process.env.MAJU_API_KEY = env.MAJU_API_KEY
+        for (const [name, value] of Object.entries(env)) {
+          if (!process.env[name]) process.env[name] = value
         }
         server.middlewares.use('/api/maju-chat', maju_chat)
         const search_env = loadEnv(mode, server.config.root, 'SERPAPI_')

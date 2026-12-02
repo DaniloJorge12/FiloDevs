@@ -34,7 +34,7 @@ export async function account_request(path, body, method = 'POST', token) {
   if (body) headers['Content-Type'] = 'application/json'
   if (token) headers.Authorization = `Bearer ${token}`
 
-  const response = await fetch(`${import.meta.env.BASE_URL}api/usuarios${path}`, {
+  const response = await fetch(`${import.meta.env?.BASE_URL ?? '/'}api/usuarios${path}`, {
     method,
     headers,
     body: JSON.stringify(body),
@@ -42,14 +42,25 @@ export async function account_request(path, body, method = 'POST', token) {
     signal: AbortSignal.timeout(20000),
   })
   const result = await response.json().catch(() => null)
-  if (!response.ok || !result) {
-    const error = new Error(result?.error || 'Não foi possível acessar sua conta agora.')
+  if (!response.ok || !result || result.sucesso === false) {
+    const error = new Error(result?.error || result?.mensagem || 'Não foi possível acessar sua conta agora.')
     error.status = response.status
     throw error
   }
-  return result
+  const payload = result.dados ?? result
+  return payload.item ? { ...payload, data: payload.item } : payload
 }
 
 export function profile_request(account, method = 'GET', body) {
   return account_request(`/${encodeURIComponent(account.usuario.id)}`, body, method, account.token)
+}
+
+export async function save_profile_phrase(account, phrase) {
+  const frase = phrase === null ? null : phrase.trim()
+  if (frase !== null && (!frase || frase.length > 180)) throw new Error('A frase deve ter até 180 caracteres.')
+  const result = await profile_request(account, 'PUT', { frase })
+  if (!result.data || String(result.data.id) !== String(account.usuario.id) || result.data.frase !== frase) {
+    throw new Error('A API não confirmou a frase no perfil. Verifique se o backend está atualizado.')
+  }
+  return { ...account, usuario: { ...account.usuario, ...result.data } }
 }

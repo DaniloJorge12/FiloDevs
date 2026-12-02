@@ -417,6 +417,13 @@ html:has(.maju-expanded) { scrollbar-gutter: auto; }
 }
 
 .maju-actions .maju-news-action { background: #eee1f4; }
+.maju-phrase-actions { flex-wrap: wrap; }
+.maju-actions .maju-phrase-add { background: var(--plum); color: #fffaf5; }
+.maju-actions .maju-phrase-add:hover { background: #604070; }
+.maju-actions .maju-phrase-add:disabled { opacity: .6; cursor: default; }
+.maju-phrase-actions p { width: 100%; margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.maju-phrase-exit { margin-top: 12px; padding: 6px 0; background: transparent; color: var(--muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.maju-phrase-exit:focus-visible { outline: 2px solid #9c72b4; outline-offset: 3px; }
 .maju-actions button:hover { background: #e5d3ee; border-color: #bba0cc; }
 .maju-actions button:focus-visible { outline: 2px solid #9c72b4; outline-offset: -3px; filter: none; text-decoration: none; }
 
