@@ -46,10 +46,10 @@ export default function PhilosophersPage({ gif }) {
   }
 
   return (
-    <main className="container editorial-page philosophers-page thinkers-page">
+    <main className="container editorial-page philosophers-page thinkers-page catalog-page">
       <div className="thinkers-heading">
-        <h1>Filósofos</h1>
-        <div className="catalog-controls">
+        <h1 className="sr-only">Filósofos</h1>
+        <div className="catalog-controls catalog-toolbar">
           <CatalogSearch label="Buscar filósofos" placeholder="Buscar filósofo" value={query} onChange={event => {
             set_query(event.target.value)
             set_page(1)
@@ -69,7 +69,7 @@ export default function PhilosophersPage({ gif }) {
         </div>
       </div>
       <CollectionStatus items={items} error={error} onRetry={retry} name="filósofos" gif={gif} modal />
-      {schools.error && <CollectionStatus items={schools.items} error onRetry={schools.retry} name="correntes filosóficas" modal={!error} />}
+      {schools.error && !error && <CollectionStatus items={schools.items} error onRetry={schools.retry} name="correntes filosóficas" />}
       {items?.length > 0 && people.length === 0 && <p className="catalog-status" role="status">Nenhum filósofo encontrado.</p>}
       {visible_people.length > 0 && (
         <section className="philosopher-results" ref={results_ref} tabIndex={-1} aria-label="Resultados de filósofos">

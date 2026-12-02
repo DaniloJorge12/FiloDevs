@@ -1,10 +1,105 @@
-import LoadingIndicator from '../components/LoadingIndicator.jsx'
-import { CollectionError } from '../components/CollectionStatus.jsx'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import SiteLink from '../components/SiteLink.jsx'
 import study_image from '../assets/aprendizado.webp'
 import './auth.css'
+import './account.css'
+import ActionIcon from '../components/ActionIcon.jsx'
 import { profile_request, account_request } from '../services/account.js'
+
+function AccountActionDialog({ action, user, pending, error, closing, anchor, trigger, onSave, onConfirm, onClose, onClosed }) {
+  const dialog_ref = useRef(null)
+  const is_edit = action === 'nome' || action === 'email'
+  const title = action === 'nome' ? 'Editar nome' : action === 'email' ? 'Editar e-mail' : action === 'logout' ? 'Sair da conta?' : 'Excluir sua conta?'
+
+  useLayoutEffect(() => {
+    const dialog = dialog_ref.current
+    dialog.showModal()
+    function position() {
+      const area = anchor.current.getBoundingClientRect()
+      const button = trigger.current[action]?.getBoundingClientRect()
+      const width = Math.min(Math.max(area.width, 400), window.innerWidth - 32)
+      const left = Math.max(16, Math.min(area.right - width, window.innerWidth - width - 16))
+      dialog.style.width = `${width}px`
+      dialog.style.minHeight = `${Math.min(area.height, window.innerHeight - 32)}px`
+      const height = dialog.getBoundingClientRect().height
+      const top = Math.max(16, Math.min(area.top, window.innerHeight - height - 16))
+      const start = Math.max(0, Math.min((button?.top ?? top) - top, height - 44))
+      dialog.style.left = `${left}px`
+      dialog.style.top = `${top}px`
+      dialog.style.setProperty('--panel-start-top', `${start}px`)
+      dialog.style.setProperty('--panel-start-bottom', `${Math.max(0, height - start - (button?.height ?? 44))}px`)
+    }
+    position()
+    const observer = new ResizeObserver(position)
+    observer.observe(dialog)
+    window.addEventListener('resize', position)
+    return () => { observer.disconnect(); window.removeEventListener('resize', position); dialog.close() }
+  }, [action, anchor, trigger])
+
+  return (
+    <dialog ref={dialog_ref} className="account-action-dialog" aria-labelledby="account-action-title"
+      data-closing={closing ? '' : undefined}
+      onAnimationEnd={event => { if (event.target === event.currentTarget && event.animationName === 'account-panel-close') onClosed() }}
+      onCancel={event => { event.preventDefault(); if (!pending && !closing) onClose() }}
+      onClick={event => { if (event.target === event.currentTarget && !pending && !closing) onClose() }}>
+      <div className="account-action-content" inert={closing}>
+        <button className="account-popup-close" type="button" aria-label="Fechar" disabled={pending} onClick={onClose}><ActionIcon name="close" /></button>
+        <h2 id="account-action-title">{title}</h2>
+        {is_edit ? <form className="account-form account-details-form" onSubmit={onSave}>
+          <label>{action === 'nome' ? 'Nome' : 'E-mail'}
+            <input name={action} type={action === 'email' ? 'email' : 'text'} defaultValue={user[action]}
+              autoComplete={action === 'nome' ? 'name' : 'email'} autoFocus required maxLength={action === 'nome' ? 100 : 254} disabled={pending} />
+          </label>
+          {error && <p className="account-error" role="alert">{error}</p>}
+          <div className="account-form-actions">
+            <button className="account-primary" disabled={pending}>{pending ? 'Salvando…' : 'Salvar'}</button>
+            <button className="account-cancel-button" type="button" disabled={pending} onClick={onClose}>Cancelar</button>
+          </div>
+        </form> : <>
+          <p className="account-action-description">{action === 'logout'
+            ? 'Você precisará entrar novamente para acessar sua conta.'
+            : 'Sua conta será excluída permanentemente. Esta ação não pode ser desfeita.'}</p>
+          {error && <p className="account-error" role="alert">{error}</p>}
+          <div className="account-form-actions">
+            <button className={action === 'delete' ? 'account-confirm-delete' : 'account-primary'} type="button" disabled={pending} onClick={onConfirm}>
+              {pending ? 'Excluindo…' : action === 'delete' ? 'Excluir minha conta' : 'Sim, sair da conta'}
+            </button>
+            <button className="account-cancel-button" type="button" autoFocus disabled={pending} onClick={onClose}>Cancelar</button>
+          </div>
+        </>}
+      </div>
+    </dialog>
+  )
+}
+
+function AccountDeleteConfirmation({ pending, error, closing, onConfirm, onClose, onClosed }) {
+  const dialog_ref = useRef(null)
+  useEffect(() => {
+    const dialog = dialog_ref.current
+    dialog.showModal()
+    return () => dialog.close()
+  }, [])
+
+  return (
+    <dialog ref={dialog_ref} className="account-delete-confirmation" data-closing={closing ? '' : undefined}
+      aria-labelledby="account-delete-final-title" aria-describedby="account-delete-final-description"
+      onCancel={event => { event.preventDefault(); if (!pending && !closing) onClose() }}
+      onClick={event => { if (event.target === event.currentTarget && !pending && !closing) onClose() }}
+      onAnimationEnd={event => { if (event.target === event.currentTarget && event.animationName === 'account-delete-close') onClosed() }}>
+      <div className="account-action-content" inert={closing}>
+        <button className="account-popup-close" type="button" aria-label="Fechar confirmação" disabled={pending} onClick={onClose}><ActionIcon name="close" /></button>
+        <h2 id="account-delete-final-title">Excluir permanentemente?</h2>
+        <p id="account-delete-final-description" className="account-action-description">Esta é a confirmação final. Sua conta será excluída permanentemente e não poderá ser recuperada.</p>
+        <p className="account-delete-warning">Tem certeza de que deseja continuar?</p>
+        {error && <p className="account-error" role="alert">{error}</p>}
+        <div className="account-form-actions">
+          <button className="account-cancel-button" type="button" autoFocus disabled={pending} onClick={onClose}>Manter minha conta</button>
+          <button className="account-confirm-delete" type="button" disabled={pending} onClick={onConfirm}>{pending ? 'Excluindo…' : 'Sim, excluir permanentemente'}</button>
+        </div>
+      </div>
+    </dialog>
+  )
+}
 
 function AccountForm({ register, onSuccess }) {
   const [created, set_created] = useState(false)
@@ -110,48 +205,63 @@ export function AuthPage({ register, gif, onAuthenticated, onWelcome, onFinish }
   )
 }
 
-export function AccountPage({ account, onChange, onDelete, gif }) {
+export function AccountPage({ account, onChange, onDelete }) {
   return (
     <main className="container editorial-page account-page">
-      <div className="account-surface">
-        <h1>Minha conta</h1>
+      <h1 className="sr-only">Minha conta</h1>
+      <div className="account-dashboard">
         {account?.usuario
-          ? <AccountProfile key={account.token} account={account} onChange={onChange} onDelete={onDelete} gif={gif} />
-          : <SiteLink className="account-primary" to="/login">Entrar</SiteLink>}
+          ? <AccountProfile key={account.token} account={account} onChange={onChange} onDelete={onDelete} />
+          : <section className="account-panel account-signed-out">
+            <span className="account-monogram" aria-hidden="true"><ActionIcon name="book" /></span>
+            <h2>Acesse sua conta</h2>
+            <p>Entre para acessar e gerenciar sua conta no FiloDevs.</p>
+            <SiteLink className="account-primary" to="/login">Entrar na minha conta <ActionIcon /></SiteLink>
+            <SiteLink className="text-link" to="/cadastro">Criar uma conta</SiteLink>
+          </section>}
       </div>
     </main>
   )
 }
 
-function AccountProfile({ account, onChange, onDelete, gif }) {
+function AccountProfile({ account, onChange, onDelete }) {
   const user = account.usuario
-  const { token } = account
-  const [initial_account] = useState(account)
-  const [editing, set_editing] = useState(false)
-  const [loaded, set_loaded] = useState(false)
-  const [load_error, set_load_error] = useState(false)
-  const [attempt, set_attempt] = useState(0)
+  const [editing, set_editing] = useState(null)
+  const [closing, set_closing] = useState(false)
+  const [confirm_delete, set_confirm_delete] = useState(false)
+  const [final_closing, set_final_closing] = useState(false)
   const [pending, set_pending] = useState(false)
   const [error, set_error] = useState('')
+  const [saved, set_saved] = useState(false)
   const submitting = useRef(false)
+  const edit_refs = useRef({})
+  const options_ref = useRef(null)
+  const after_close = useRef(null)
+  const initials = (user.nome || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toLocaleUpperCase('pt-BR') || 'F'
 
-  useEffect(() => {
-    let active = true
-    profile_request(initial_account).then(result => {
-      if (!active) return
-      onChange({ token, usuario: result.data }, token, initial_account)
-      set_loaded(true)
-    }).catch(failure => {
-      if (!active) return
-      if ([401, 404].includes(failure.status)) onChange(null, token)
-      else set_load_error(true)
-    })
-    return () => { active = false }
-  }, [attempt, initial_account, onChange, token])
+  function finish_editing() {
+    const field = editing
+    const callback = after_close.current
+    after_close.current = null
+    set_editing(null)
+    set_closing(false)
+    set_confirm_delete(false)
+    set_final_closing(false)
+    if (callback) callback()
+    else window.requestAnimationFrame(() => edit_refs.current[field]?.focus())
+  }
+
+  function start_editing(field) {
+    set_error('')
+    set_saved(false)
+    set_closing(false)
+    after_close.current = null
+    set_editing(editing === field ? null : field)
+  }
 
   async function save(event) {
     event.preventDefault()
-    const fields = Object.fromEntries(new FormData(event.currentTarget))
+    const fields = { nome: user.nome, email: user.email, ...Object.fromEntries(new FormData(event.currentTarget)) }
     fields.nome = fields.nome.trim()
     fields.email = fields.email.trim()
     if (!fields.nome) return set_error('Informe seu nome.')
@@ -163,13 +273,16 @@ function AccountProfile({ account, onChange, onDelete, gif }) {
     submitting.current = true
     set_pending(true)
     set_error('')
+    set_saved(false)
     try {
       const result = await profile_request(account, method, fields)
       if (method === 'DELETE') {
-        onDelete(account.token)
+        after_close.current = () => onDelete(account.token)
+        set_final_closing(true)
       } else {
         onChange({ ...account, usuario: result.data }, account.token)
-        set_editing(false)
+        set_saved(true)
+        set_closing(true)
       }
     } catch (failure) {
       if (failure.status === 401) onChange(null, account.token)
@@ -182,38 +295,53 @@ function AccountProfile({ account, onChange, onDelete, gif }) {
 
   return (
     <>
-      {editing ? (
-        <form className="account-form" onSubmit={save}>
-          <label>Nome<input name="nome" defaultValue={user.nome} autoComplete="name" required maxLength={100} disabled={pending} /></label>
-          <label>E-mail<input name="email" type="email" defaultValue={user.email} autoComplete="email" required maxLength={254} disabled={pending} /></label>
-          <button className="account-primary" disabled={pending}>Salvar alterações</button>
-          <button className="text-link" type="button" disabled={pending} onClick={() => {
+      <aside className="account-summary">
+        <div className="account-monogram" aria-hidden="true">{initials}</div>
+        <h2>{user.nome}</h2>
+        <p className="account-summary-email">{user.email}</p>
+      </aside>
+
+      <section className="account-main" ref={options_ref} aria-labelledby="account-options-title" aria-busy={pending}>
+          <h2 id="account-options-title">Opções da conta</h2>
+          {['nome', 'email'].map(field => (
+              <div className="account-setting-group" key={field}>
+                <button className="account-setting" type="button" ref={element => { edit_refs.current[field] = element }}
+                  aria-haspopup="dialog" disabled={pending} onClick={() => start_editing(field)}>
+                  <ActionIcon name={field === 'nome' ? 'user' : 'mail'} />
+                  <span>{field === 'nome' ? 'Editar nome' : 'Editar e-mail'}</span>
+                  <ActionIcon name="next" />
+                </button>
+              </div>
+            ))}
+          <button className="account-setting account-logout-button" type="button" ref={element => { edit_refs.current.logout = element }} aria-haspopup="dialog" disabled={pending} onClick={() => start_editing('logout')}>
+            <ActionIcon name="logout" /><span>Sair da conta</span><ActionIcon name="next" />
+          </button>
+          <button className="account-setting account-delete-button" type="button" ref={element => { edit_refs.current.delete = element }} aria-haspopup="dialog" disabled={pending} onClick={() => start_editing('delete')}>
+            <ActionIcon name="trash" /><span>Excluir conta<small>Esta ação não pode ser desfeita.</small></span><ActionIcon name="next" />
+          </button>
+          {saved && <p className="account-saved" role="status"><ActionIcon name="check" /> Seus dados foram atualizados.</p>}
+          {!editing && error && <p className="account-error" role="alert">{error}</p>}
+      </section>
+      {editing && <AccountActionDialog key={editing} action={editing} user={user} pending={pending} error={confirm_delete ? '' : error} onSave={save}
+        closing={closing} anchor={options_ref} trigger={edit_refs}
+        onClose={() => { set_error(''); set_closing(true) }} onClosed={finish_editing}
+        onConfirm={() => {
+          if (editing === 'logout') {
+            after_close.current = () => onChange(null, account.token)
+            set_closing(true)
+          } else {
             set_error('')
-            set_editing(false)
-          }}>Cancelar</button>
-        </form>
-      ) : (
-        <>
-          <dl className="account-profile">
-            <div><dt>Nome</dt><dd>{user.nome}</dd></div>
-            <div><dt>E-mail</dt><dd>{user.email}</dd></div>
-          </dl>
-          <button className="account-primary" type="button" disabled={!loaded || pending} onClick={() => {
-            set_error('')
-            set_editing(true)
-          }}>Editar dados</button>
-          <button className="text-link" type="button" disabled={pending} onClick={() => onChange(null, account.token)}>Sair</button>
-          <button className="text-link" type="button" disabled={!loaded || pending} onClick={() => {
-            if (window.confirm('Excluir sua conta? Esta ação é permanente.')) change('DELETE')
-          }}>Excluir conta</button>
-        </>
-      )}
-      {(!loaded && !load_error || pending) && <LoadingIndicator gif={gif} label={pending ? 'Aguarde…' : 'Carregando sua conta…'} />}
-      {load_error && <CollectionError name="os dados da conta" onRetry={() => {
-        set_load_error(false)
-        set_attempt(current => current + 1)
-      }} />}
-      {error && <p className="account-error" role="alert">{error}</p>}
+            set_confirm_delete(true)
+          }
+        }} />}
+      {confirm_delete && <AccountDeleteConfirmation pending={pending} error={error} closing={final_closing}
+        onConfirm={() => change('DELETE')} onClose={() => set_final_closing(true)}
+        onClosed={() => {
+          set_confirm_delete(false)
+          set_final_closing(false)
+          set_error('')
+          if (after_close.current) set_closing(true)
+        }} />}
     </>
   )
 }

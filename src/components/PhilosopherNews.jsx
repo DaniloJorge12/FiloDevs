@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import CatalogImage from './CatalogImage.jsx'
+import LoadingIndicator from './MajuPensando.jsx'
 
 export default function PhilosopherNews({ name }) {
   const [articles, set_articles] = useState(null)
@@ -32,7 +33,7 @@ export default function PhilosopherNews({ name }) {
           set_attempt(value => value + 1)
         }}>Tentar buscar de novo</button>
       ) : articles === null ? (
-        <p role="status">Buscando notícias…</p>
+        <LoadingIndicator label="Carregando notícias" />
       ) : articles.length === 0 ? (
         <p role="status">Nenhuma notícia encontrada.</p>
       ) : (

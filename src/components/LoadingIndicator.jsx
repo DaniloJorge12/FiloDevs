@@ -1,12 +1,12 @@
 import { useState } from 'react'
 
-export default function LoadingIndicator({ gif, label }) {
+export default function LoadingIndicator({ gif = `${import.meta.env.BASE_URL}logo-loading.gif`, label, hideLabel = true }) {
   const [failed, set_failed] = useState(false)
 
   return (
-    <div className="inline-loading" role="status">
+    <div className="inline-loading" role="status" aria-label={hideLabel ? label : undefined}>
       {!failed && <img src={gif} alt="" onError={() => set_failed(true)} />}
-      <span>{label}</span>
+      {!hideLabel && <span>{label}</span>}
     </div>
   )
 }

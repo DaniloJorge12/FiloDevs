@@ -1,6 +1,7 @@
 .bookshelf-page .catalog-controls { margin-bottom: 30px; }
 
 .library-shelf {
+  perspective: 900px;
   --shelf-row: clamp(142px, 20vw, 205px);
   --shelf-board: 14px;
   display: grid;
@@ -264,20 +265,25 @@ html:has(.book-dialog[open]) { overflow: hidden; }
   min-height: clamp(190px, 46svh, 420px);
 }
 
-.library-loading .inline-loading {
-  flex-direction: column;
-  text-align: center;
+.bookshelf-page .bookcase {
+  animation: shelf-entrance 360ms ease-out both;
 }
 
 .library-shelf li {
-  animation: shelve-book 310ms cubic-bezier(.2,.7,.2,1) var(--shelf-delay, 0ms) both;
+  animation: shelve-book 340ms cubic-bezier(.2,.7,.2,1) var(--shelf-delay, 220ms) both;
+  transform-origin: center bottom;
+}
+
+@keyframes shelf-entrance {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes shelve-book {
-  from { opacity: 0; transform: translateY(-12px); visibility: hidden; }
+  from { opacity: 0; transform: translateZ(-130px) scale(.88); visibility: hidden; }
   to { opacity: 1; transform: none; visibility: visible; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .library-shelf li { animation: none; }
+  .bookshelf-page .bookcase, .library-shelf li { animation: none; }
 }

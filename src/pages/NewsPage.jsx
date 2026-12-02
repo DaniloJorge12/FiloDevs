@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import LoadingIndicator from '../components/LoadingIndicator.jsx'
 import NewsCard from '../components/NewsCard.jsx'
 import { getNews } from '../services/content.js'
+import { CollectionError } from '../components/CollectionStatus.jsx'
 
 const page_size = 6
 
@@ -16,7 +17,7 @@ export default function NewsPage({
   gif,
 }) {
   const [page, set_page] = useState(1)
-  const results_heading = useRef(null)
+  const results_ref = useRef(null)
   const search_input = useRef(null)
   const [search_text, set_search_text] = useState('')
   const [request, set_request] = useState(null)
@@ -67,7 +68,7 @@ export default function NewsPage({
 
   function change_page(next_page) {
     set_page(next_page)
-    results_heading.current?.focus()
+    results_ref.current?.focus()
   }
 
   function update_search(query) {
@@ -103,10 +104,10 @@ export default function NewsPage({
   const visible_articles = articles.slice((page - 1) * page_size, page * page_size)
 
   return (
-    <main className="container news-page">
-      <h1>Notícias</h1>
+    <main className="container news-page catalog-page">
+      <h1 className="sr-only">Notícias</h1>
 
-      <div className="news-toolbar">
+      <div className="news-toolbar catalog-toolbar">
         <div className="news-source-filters" role="group" aria-label="Filtrar por fonte">
           <CatalogFilter label="Filtrar por fonte"
             options={available_sources.map(source => ({ value: source, label: source }))}
@@ -160,10 +161,7 @@ export default function NewsPage({
         </div>
       </div>
 
-      <div className="news-list-heading">
-        <h2 ref={results_heading} className="news-list-title" tabIndex={-1}>
-          Últimas notícias
-        </h2>
+      <div className="news-list-heading" ref={results_ref} tabIndex={-1} role="group" aria-label="Resultados de notícias">
         <span role="status">
           {!pending && !error && `${articles.length} ${articles.length === 1 ? 'resultado' : 'resultados'}`}
         </span>
@@ -172,12 +170,7 @@ export default function NewsPage({
       {pending && <LoadingIndicator gif={gif} label="Buscando notícias…" />}
 
       {!pending && error && (
-        <div className="news-status" role="alert">
-          <p>Não foi possível carregar as notícias.</p>
-          <button className="text-link" type="button" onClick={on_retry}>
-            Tentar de novo
-          </button>
-        </div>
+        <CollectionError name="as notícias" onRetry={() => request ? update_search(request.query) : on_retry()} />
       )}
 
       {result && (!error || pending) && (

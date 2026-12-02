@@ -56,7 +56,7 @@ function SchoolMap({ items, error, retry, gif, active }) {
   ) : (
     <div className="school-map-status">
       <h2 id="school-map-title">Correntes Filosóficas</h2>
-      <CollectionStatus items={items} error={error} onRetry={retry} name="correntes filosóficas" gif={gif} modal={active} />
+      <CollectionStatus key={active ? 'active' : 'inactive'} items={items} error={error} onRetry={retry} name="correntes filosóficas" gif={gif} modal={active} />
     </div>
   )
 }
@@ -72,6 +72,7 @@ export default function ExplorePage({ gif }) {
     const stage = stage_ref.current
     const reduced_motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let frame = 0
+    let animation = 0
     let current_scene
     let wheel_idle
     let wheel_total = 0
@@ -88,6 +89,7 @@ export default function ExplorePage({ gif }) {
     }
 
     function step(direction) {
+      if (animation) return
       const { start, distance } = bounds()
       const current = (window.scrollY - start) / distance
       const index = current < .25 ? 0 : current < .71 ? 1 : 2
@@ -95,7 +97,27 @@ export default function ExplorePage({ gif }) {
       const target = next < 0 ? 0 : next >= stops.length
         ? start + distance + Math.min(160, stage.offsetHeight / 3)
         : start + stops[next] * distance
-      window.scrollTo({ top: target, behavior: 'smooth' })
+      const origin = window.scrollY
+      const started = performance.now()
+
+      function animate(now) {
+        const progress = Math.min(1, (now - started) / 720)
+        const eased = progress * progress * (3 - 2 * progress)
+        window.scrollTo({ top: origin + (target - origin) * eased, behavior: 'instant' })
+        update()
+        animation = progress < 1 ? window.requestAnimationFrame(animate) : 0
+      }
+
+      animation = window.requestAnimationFrame(animate)
+    }
+
+    function release_wheel() {
+      if (animation) {
+        wheel_idle = window.setTimeout(release_wheel, 80)
+        return
+      }
+      wheel_used = false
+      wheel_total = 0
     }
 
     function on_wheel(event) {
@@ -106,12 +128,9 @@ export default function ExplorePage({ gif }) {
 
       event.preventDefault()
       window.clearTimeout(wheel_idle)
-      wheel_idle = window.setTimeout(() => {
-        wheel_used = false
-        wheel_total = 0
-      }, 190)
+      wheel_idle = window.setTimeout(release_wheel, 220)
 
-      if (wheel_used) return
+      if (wheel_used || animation) return
       wheel_total += event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? stage.offsetHeight : 1)
       if (Math.abs(wheel_total) >= 14) {
         wheel_used = true
@@ -134,9 +153,9 @@ export default function ExplorePage({ gif }) {
       frame = 0
       const { start, distance } = bounds()
       const progress = Math.max(0, window.scrollY - start) / distance
-      const intro = 1 - fade(progress, .025, .29)
-      const catalog = fade(progress, .10, .32) * (1 - fade(progress, .56, .78))
-      const map = fade(progress, .60, .81)
+      const intro = 1 - fade(progress, .025, .22)
+      const catalog = fade(progress, .22, .44) * (1 - fade(progress, .465, .675))
+      const map = fade(progress, .675, .91)
 
       stage.style.setProperty('--intro-opacity', intro)
       stage.style.setProperty('--catalog-opacity', catalog)
@@ -163,6 +182,7 @@ export default function ExplorePage({ gif }) {
     return () => {
       window.clearTimeout(wheel_idle)
       window.cancelAnimationFrame(frame)
+      window.cancelAnimationFrame(animation)
       window.removeEventListener('wheel', on_wheel)
       stage.removeEventListener('touchstart', on_touch_start)
       stage.removeEventListener('touchend', on_touch_end)

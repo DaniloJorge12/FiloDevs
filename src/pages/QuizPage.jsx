@@ -60,7 +60,7 @@ export default function QuizPage({ gif }) {
         <CollectionStatus items={questions} error={error} onRetry={retry} name="questões" gif={gif} modal />
       ) : step < 0 ? (
         <>
-          <h1>Simulados</h1>
+          <h1 className="sr-only">Simulados</h1>
           <section className="subject-situation">
             <h2>{questions.length} {questions.length === 1 ? 'questão' : 'questões'}</h2>
             <p>Cada resposta leva à próxima questão. Você pode voltar e alterar uma resposta.</p>

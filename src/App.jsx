@@ -33,7 +33,7 @@ const page_titles = {
 }
 
 const page_order = ['inicio', 'explorar', 'noticias', 'biblioteca', 'filosofos', 'debate', 'simulado', 'aulas']
-const loading_gif = `${import.meta.env.BASE_URL}logo-formando.gif`
+const loading_gif = `${import.meta.env.BASE_URL}logo-loading.gif`
 
 function page_index(path) {
   return Math.max(0, page_order.indexOf(path.split('?')[0].split('/')[1]))
@@ -222,6 +222,7 @@ export default function App() {
               <div className="container home-content">
                 <StudySections debate={catalog.home.debate} active={page === 'inicio'} gif={loading_gif} />
                 <NewsSection
+                  onRetry={retry_news}
                   articles={news?.articles.slice(0, 3) ?? []}
                   error={news === null}
                   pending={news === undefined}
@@ -251,7 +252,7 @@ export default function App() {
           {page === 'explorar' && <ExplorePage gif={loading_gif} />}
           {page === 'filosofos' && <PhilosophersPage key={path} gif={loading_gif} />}
           {page === 'aulas' && <LessonsPage key={path} gif={loading_gif} />}
-          {page === 'conta' && <AccountPage account={account} onChange={change_account} onDelete={delete_account} gif={loading_gif} />}
+          {page === 'conta' && <AccountPage account={account} onChange={change_account} onDelete={delete_account} />}
           {auth_page && <AuthPage register={page === 'cadastro'} gif={loading_gif} onAuthenticated={change_account} onWelcome={set_welcoming} onFinish={finish_auth} />}
           {page !== 'aulas' && !auth_page && <Footer />}
         </div>

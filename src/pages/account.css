@@ -1,0 +1,177 @@
+.account-page.account-page {
+  display: block;
+  width: min(88%, 1060px);
+  max-width: 1060px;
+  padding-block: clamp(45px, 8vw, 100px) 80px;
+}
+
+.account-dashboard {
+  width: 100%;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: clamp(50px, 9vw, 120px);
+  align-items: center;
+  min-height: 450px;
+}
+
+.account-dashboard:has(.account-summary)::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc((100% - clamp(50px, 9vw, 120px)) / 2.25 + clamp(50px, 9vw, 120px) / 2);
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, #b6a2bb 22%, #b6a2bb 78%, transparent);
+  content: '';
+  animation: account-divider-in 550ms ease both;
+}
+
+.account-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+  animation: account-arrive 400ms ease both;
+}
+
+.account-monogram {
+  display: grid;
+  place-items: center;
+  width: 114px;
+  height: 114px;
+  margin-bottom: 24px;
+  border: 1px solid #decedf;
+  border-radius: 50%;
+  background: #ece2eb;
+  color: var(--plum);
+  font: 42px var(--serif);
+}
+
+.account-summary h2 { max-width: 100%; font: 36px/1.2 var(--serif); overflow-wrap: anywhere; }
+.account-summary-email { max-width: 100%; margin-top: 12px; color: var(--muted); font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.account-main { min-width: 0; animation: account-arrive 400ms ease 100ms both; }
+.account-main > h2 { margin-bottom: 24px; font: 32px/1.2 var(--serif); }
+.account-setting {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 82px;
+  padding: 18px 4px;
+  border-bottom: 1px solid #e6dce5;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  font-size: 17px;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+.account-setting > svg { flex: none; width: 21px; height: 21px; color: #83678b; }
+.account-setting > svg:last-child { width: 15px; height: 15px; margin-left: auto; transition: transform 180ms ease; }
+.account-setting:not(:disabled):hover { color: var(--plum); background: #eee5ed66; }
+.account-setting:not(:disabled):hover > svg:last-child { transform: translateX(3px); }
+.account-setting small { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.account-setting.account-delete-button { color: #8b4353; border-bottom: 0; }
+.account-delete-button > svg { color: inherit; }
+.account-dashboard button:disabled, .account-action-dialog button:disabled { opacity: .5; cursor: default; }
+.account-dashboard :is(button, a):focus-visible, .account-action-dialog :is(button, input):focus-visible { outline: 2px solid #9469a3; outline-offset: 4px; }
+.account-saved { display: flex; align-items: center; gap: 9px; margin-top: 18px; color: #3f654c; font-size: 13px; line-height: 1.5; animation: account-arrive 250ms ease both; }
+.account-saved svg { flex: none; }
+.account-signed-out { grid-column: 1 / -1; display: grid; justify-items: center; gap: 20px; text-align: center; }
+.account-signed-out h2 { font: 32px var(--serif); }
+.account-signed-out p { color: var(--muted); line-height: 1.5; }
+.account-signed-out .account-monogram { margin: 0; }
+
+html:has(.account-action-dialog[open], .account-delete-confirmation[open]) { overflow: hidden; }
+.account-action-dialog {
+  position: fixed;
+  inset: auto;
+  width: min(500px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #e3d6e0;
+  border-radius: 12px;
+  background: #fffaf5;
+  color: var(--ink);
+  box-shadow: 0 12px 35px #271a3826;
+  transform-origin: right center;
+}
+.account-action-dialog[open] { animation: account-panel-open 340ms cubic-bezier(.22,.68,.24,1) both; }
+.account-action-dialog[open][data-closing] { animation: account-panel-close 280ms cubic-bezier(.4,0,.6,1) both; }
+.account-action-dialog::backdrop { background: transparent; }
+.account-action-content { position: relative; padding: clamp(26px, 5vw, 38px); }
+.account-action-content h2 { padding-right: 20px; margin: 0 0 26px; font: 32px/1.15 var(--serif); }
+.account-popup-close { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: transparent; color: var(--muted); }
+.account-popup-close:hover { background: #eee5ed; }
+.account-action-dialog .account-details-form { margin: 0; }
+.account-details-form label { color: var(--muted); font-size: 15px; }
+.account-details-form input { min-height: 50px; border-radius: 8px; }
+.account-details-form input:focus { border-color: #9469a3; }
+.account-form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.account-form-actions button { min-height: 46px; padding: 10px 18px; border-radius: 8px; font-size: 15px; transition: background-color 180ms ease; }
+.account-action-description { margin-bottom: 24px; color: var(--muted); font-size: 16px; line-height: 1.6; }
+.account-action-dialog .account-primary:hover { background: #604070; }
+.account-cancel-button { background: transparent; color: var(--muted); }
+.account-cancel-button:hover { background: #eee5ed; }
+.account-confirm-delete { background: #8b4353; color: #fffaf5; }
+.account-confirm-delete:hover { background: #713140; }
+.account-action-dialog .account-error { margin-block: 10px; font-size: 13px; line-height: 1.5; }
+
+.account-delete-confirmation {
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid #e3d6e0;
+  border-radius: 12px;
+  background: #fffaf5;
+  color: var(--ink);
+  box-shadow: 0 20px 70px #160b2540;
+}
+.account-delete-confirmation[open] { animation: account-delete-open 430ms ease both; }
+.account-delete-confirmation::backdrop { background: #1f1327aa; animation: account-backdrop-open 180ms ease both; }
+.account-delete-confirmation[open][data-closing] { animation: account-delete-close 220ms ease both; }
+.account-delete-confirmation[data-closing]::backdrop { animation: account-backdrop-close 220ms ease both; }
+.account-delete-warning { margin-bottom: 22px; color: #8b4353; font-size: 15px; line-height: 1.5; }
+.account-delete-confirmation .account-form-actions { gap: 12px; }
+.account-delete-confirmation button:disabled { opacity: .5; cursor: default; }
+.account-delete-confirmation :is(button):focus-visible { outline: 2px solid #9469a3; outline-offset: 4px; }
+.account-delete-confirmation .account-error { margin-bottom: 18px; font-size: 14px; line-height: 1.5; }
+
+@keyframes account-backdrop-open { from { background: #1f132700; } to { background: #1f1327aa; } }
+@keyframes account-backdrop-close { from { background: #1f1327aa; } to { background: #1f132700; } }
+@keyframes account-delete-open {
+  0%, 40% { opacity: 0; transform: translateY(12px) scale(.98); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes account-delete-close { to { opacity: 0; transform: translateY(8px) scale(.98); } }
+
+@keyframes account-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes account-divider-in { from { opacity: 0; transform: scaleY(.7); } to { opacity: 1; transform: scaleY(1); } }
+@keyframes account-panel-open {
+  from { opacity: 0; clip-path: inset(var(--panel-start-top, 0px) 0 var(--panel-start-bottom, 0px) 0 round 12px); transform: scaleX(.96); }
+  to { opacity: 1; clip-path: inset(0 round 12px); transform: scaleX(1); }
+}
+@keyframes account-panel-close {
+  from { opacity: 1; clip-path: inset(0 round 12px); transform: scaleX(1); }
+  to { opacity: 0; clip-path: inset(var(--panel-start-top, 0px) 0 var(--panel-start-bottom, 0px) 0 round 12px); transform: scaleX(.96); }
+}
+
+@media (max-width: 640px) {
+  .account-dashboard { grid-template-columns: 1fr; gap: 58px; }
+  .account-dashboard:has(.account-summary)::before { display: none; }
+  .account-main { position: relative; }
+  .account-main::before { position: absolute; top: -29px; left: 0; right: 0; height: 1px; background: linear-gradient(to right, transparent, #b6a2bb 22%, #b6a2bb 78%, transparent); content: ''; }
+  .account-summary h2 { font-size: 32px; }
+  .account-monogram { width: 96px; height: 96px; font-size: 36px; margin-bottom: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-page *, .account-page *::before { animation: none; transition: none; }
+  .account-action-dialog[open], .account-action-dialog[open][data-closing] { animation-duration: 1ms; }
+  .account-delete-confirmation[open], .account-delete-confirmation[open][data-closing],
+  .account-delete-confirmation::backdrop, .account-delete-confirmation[data-closing]::backdrop { animation-duration: 1ms; }
+}

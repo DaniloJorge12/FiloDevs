@@ -1,5 +1,5 @@
 import CatalogFilter, { CatalogSearch } from '../components/CatalogFilter.jsx'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import BookSpine from '../components/BookSpine.jsx'
 import BookDialog from '../components/BookDialog.jsx'
 import './library.css'
@@ -10,6 +10,7 @@ import LoadingIndicator from '../components/LoadingIndicator.jsx'
 import CollectionStatus from '../components/CollectionStatus.jsx'
 import { getPhilosophers, getWorks, normalize } from '../services/content.js'
 import useCollection from '../services/useCollection.js'
+import { coverColor } from '../services/bookColors.js'
 
 export default function LibraryPage({ subjects, subjectId: subject_id, articles, ready }) {
   if (!subjects && subject_id) {
@@ -72,29 +73,13 @@ export default function LibraryPage({ subjects, subjectId: subject_id, articles,
   return <Bookshelves ready={ready} />
 }
 
-function Shelf({ books, onOpen }) {
-  const shelf_ref = useRef(null)
-  const [columns, set_columns] = useState(1)
-
-  useLayoutEffect(() => {
-    const shelf = shelf_ref.current
-
-    function measure() {
-      const tracks = window.getComputedStyle(shelf).gridTemplateColumns
-      set_columns(tracks === 'none' ? 1 : tracks.split(' ').length)
-    }
-
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(shelf)
-    return () => observer.disconnect()
-  }, [])
-
+function Shelf({ books, colors, onOpen }) {
+  const interval = Math.min(45, 900 / Math.max(1, books.length - 1))
   return (
-    <ul className="library-shelf" ref={shelf_ref}>
+    <ul className="library-shelf">
       {books.map((work, index) => (
-        <li key={work.id} style={{ '--shelf-delay': `${index % columns * 65}ms` }}>
-          <BookSpine key={work.image} book={work} index={index} onOpen={onOpen} />
+        <li key={work.id} style={{ '--shelf-delay': `${220 + index * interval}ms` }}>
+          <BookSpine key={work.image} book={work} index={index} rgb={colors.get(work.image)} onOpen={onOpen} />
         </li>
       ))}
     </ul>
@@ -104,14 +89,19 @@ function Shelf({ books, onOpen }) {
 function Bookshelves({ ready }) {
   const { items: works, error, retry } = useCollection(getWorks)
   const { items: people } = useCollection(getPhilosophers)
-  const [entered, set_entered] = useState(false)
+  const [prepared, set_prepared] = useState(null)
 
   useEffect(() => {
-    const timer = window.setTimeout(() => set_entered(true), 240)
-    return () => window.clearTimeout(timer)
-  }, [])
+    if (!works) return
+    let active = true
+    const urls = [...new Set(works.map(work => work.image))]
+    Promise.all(urls.map(async url => [url, await coverColor(url)])).then(entries => {
+      if (active) set_prepared({ works, colors: new Map(entries) })
+    })
+    return () => { active = false }
+  }, [works])
 
-  const loading = !entered || !ready || (works === null && !error)
+  const loading = !ready || (!error && (works === null || prepared?.works !== works))
   const [selection, set_selection] = useState(null)
   const [query, set_query] = useState('')
   const [kind, set_kind] = useState('')
@@ -129,9 +119,9 @@ function Bookshelves({ ready }) {
   }
 
   return (
-    <main className="container editorial-page library-page bookshelf-page">
-      <h1>Biblioteca</h1>
-      <div className="catalog-controls">
+    <main className="container editorial-page library-page bookshelf-page catalog-page">
+      <h1 className="sr-only">Biblioteca</h1>
+      <div className="catalog-controls catalog-toolbar">
         <CatalogSearch label="Buscar obras" placeholder="Buscar por título ou autor" value={query} onChange={event => set_query(event.target.value)} />
         <CatalogFilter label="Tipo de obra" icon="book" selected={kind}
           options={[{ value: '', label: 'Todos os tipos' }, ...kinds.map(value => ({ value, label: value }))]}
@@ -139,14 +129,14 @@ function Bookshelves({ ready }) {
       </div>
       {loading ? (
         <div className="library-loading">
-          <LoadingIndicator gif={`${import.meta.env.BASE_URL}logo-formando.gif`} label="Buscando obras…" />
+          <LoadingIndicator gif={`${import.meta.env.BASE_URL}logo-loading.gif`} label="Carregando obras" hideLabel />
         </div>
       ) : <CollectionStatus items={works} error={error} onRetry={retry} name="obras" modal />}
       {!loading && works?.length > 0 && shelves.size === 0 && <p className="catalog-status" role="status">Nenhuma obra encontrada.</p>}
       {!loading && kinds.filter(value => shelves.has(value)).map(value => (
         <section className="bookcase" key={value}>
           <h2>{value}</h2>
-          <Shelf books={shelves.get(value)} onOpen={set_selection} />
+          <Shelf books={shelves.get(value)} colors={prepared.colors} onOpen={set_selection} />
         </section>
       ))}
       {selection && <BookDialog {...selection} onClose={() => set_selection(null)} />}
