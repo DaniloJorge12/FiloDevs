@@ -1,11 +1,15 @@
 import { preloadImages } from './preload.js'
-
-export { getHome, getLibrary } from '../data/placeholders.js'
+import { apiList } from './apiPayload.js'
 
 const configured_api = import.meta.env?.VITE_API_URL?.replace(/\/+$/, '')
 const api = `${import.meta.env.BASE_URL}api`
 let news_request
 const collection_requests = new Map()
+
+export function invalidateContent() {
+  collection_requests.clear()
+  news_request = undefined
+}
 
 function paragraphs(value) {
   return typeof value === 'string' ? value.split(/\r?\n/).map(line => line.trim()).filter(Boolean) : []
@@ -25,8 +29,7 @@ async function fetch_collection(endpoint, map_record, field) {
   const payload = await response.json()
   if ([400, 404].includes(response.status) && payload.message === 'Nenhum registro encontrado.') return []
   if (!response.ok) throw new Error(`Erro ao buscar ${endpoint} (HTTP ${response.status})`)
-  const records = Array.isArray(payload) ? payload : payload[field]
-  if (!Array.isArray(records)) throw new Error(`Formato inválido na lista de ${endpoint}`)
+  const records = apiList(payload, field)
   const items = records.map(map_record)
   return endpoint === 'videos' ? items : prepare_images(items)
 }
@@ -167,15 +170,14 @@ async function fetch_news() {
   }
   if (!response.ok) throw new Error(`Erro ao buscar notícias (HTTP ${response.status})`)
 
-  const records = await response.json()
-  if (!Array.isArray(records)) throw new Error('Formato inválido na lista de notícias')
+  const records = apiList(await response.json(), 'noticias')
 
   const articles = records
     .map((record) => ({
       id: record.id,
       title: record.titulo,
       description: record.resumo,
-      category: record.fonte,
+      category: record.fonte || record.tipo || 'Notícias',
       image: record.urlImagem || null,
       publishedAt: record.dataPublicacao,
       sourceUrl: record.urlNoticia,

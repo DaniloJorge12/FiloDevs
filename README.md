@@ -35,4 +35,14 @@ Salvar ou remover envia somente `frase` (texto ou `null`) para `PUT /api/usuario
 
 A pasta `projeto-final-backend-main` contém a API consultada. Para disponibilizar a função em produção, publique também a permissão de proprietário em `src/middlewares/isOwnerOrAdmin.js` e `src/routes/usuariosRoutes.js` nesse backend. O banco precisa ter recebido a migração `20261202203342_add_frase_to_usuario`. O deploy do front não publica essa pasta como backend.
 
-Verificações: `node --test tests/profile-phrase.test.mjs` e `npm test --prefix projeto-final-backend-main`.
+### Administração
+
+Contas com `role: ADMIN` no token de login têm acesso a `/admin`, pelo menu ou pela página da conta. Se a permissão foi alterada no banco, faça login novamente para receber um token atualizado. O backend continua validando a autorização de cada alteração.
+
+O painel gerencia notícias, filósofos, obras, correntes, aulas, questões, carreiras/estágios e usuários pelas rotas existentes. Não há alteração de permissões de usuário na interface, pois essa operação não faz parte do contrato atual da API. As exclusões exigem confirmação; a exclusão da própria conta continua no fluxo de Minha conta.
+
+As listas aceitam tanto os formatos anteriores quanto `dados.itens`. As alterações confirmadas invalidam o cache público do catálogo. A rota de carreiras/estágios está encaminhada ao backend no desenvolvimento e na Vercel.
+
+Debate e os guias temáticos locais foram removidos. Os endereços antigos levam a Simulados e à Biblioteca, respectivamente. A imagem antes usada em Debate aparece em Simulados.
+
+Verificações: `node --test tests/admin.test.mjs` e `npm test --prefix projeto-final-backend-main`.

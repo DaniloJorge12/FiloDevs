@@ -9,7 +9,9 @@ export function getCurrentPath() {
     ? window.location.pathname.slice(base.length)
     : window.location.pathname.slice(1)
 
-  return `/${path.replace(/\/$/, '') || 'inicio'}${window.location.search}`
+  const route = path.replace(/\/$/, '') || 'inicio'
+  const current = route === 'debate' ? 'simulado' : route.startsWith('biblioteca/') ? 'biblioteca' : route
+  return `/${current}${window.location.search}`
 }
 
 export function migrateOldAddress() {
@@ -18,6 +20,8 @@ export function migrateOldAddress() {
     const path = hash === '#inicio' ? '/inicio' : hash.slice(1)
     window.history.replaceState(null, '', siteUrl(path))
   }
+  const route = window.location.pathname.startsWith(base) ? window.location.pathname.slice(base.length) : window.location.pathname.slice(1)
+  if (/^debate\/?$|^biblioteca\//u.test(route)) window.history.replaceState(null, '', siteUrl(getCurrentPath()))
 }
 
 export function newsPath(article) {

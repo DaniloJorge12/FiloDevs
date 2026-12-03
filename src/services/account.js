@@ -1,12 +1,20 @@
 const key = 'filodevs-account'
 
-export function account_expiry(token) {
+export function account_claims(token) {
   try {
     const payload = token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/')
-    return Number(JSON.parse(atob(payload)).exp) * 1000 || 0
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(payload), character => character.charCodeAt(0))))
   } catch {
-    return 0
+    return {}
   }
+}
+
+export function account_expiry(token) {
+  return Number(account_claims(token).exp) * 1000 || 0
+}
+
+export function is_admin(account) {
+  return account_expiry(account?.token) > Date.now() && account_claims(account?.token).role === 'ADMIN'
 }
 
 export function saved_account() {

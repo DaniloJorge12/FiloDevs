@@ -10,11 +10,11 @@ import news_figure from '../assets/card-noticias.webp'
 
 const shortcuts = [
   ['Estudar', 'Conceitos essenciais.', '/biblioteca', studying_figure, 'track-study'],
-  ['Debates', 'Dois lados, novas ideias.', '/debate', debating_figure, 'track-debates'],
+  ['Simulados', 'Coloque seu conhecimento em prática.', '/simulado', debating_figure, 'track-quiz'],
   ['Notícias', 'O que move o mundo.', '/noticias', news_figure, 'track-news'],
 ]
 
-export default function StudySections({ debate, active, gif }) {
+export default function StudySections({ active, gif }) {
   const { items, error, retry } = useCollection(getLessons, active)
   const lesson = items?.[0]
   return (
@@ -36,11 +36,11 @@ export default function StudySections({ debate, active, gif }) {
             ) : <CollectionStatus items={items} error={error} onRetry={retry} name="aulas" gif={gif} modal={active} />}
           </div>
         </article>
-        <article className="debate-highlight">
-          <p className="eyebrow">{debate.category}</p>
-          <SiteLink className="debate-highlight-link" to="/debate">
-            <h2>{debate.title}</h2>
-            <p>Escolha uma posição e comece o debate.</p>
+        <article className="practice-highlight">
+          <p className="eyebrow">Hora de praticar</p>
+          <SiteLink className="practice-highlight-link" to="/simulado">
+            <h2>O que você já aprendeu?</h2>
+            <p>Responda às questões e teste seus conhecimentos de filosofia.</p>
             <span className="track-arrow" aria-hidden="true">
               <ActionIcon />
             </span>

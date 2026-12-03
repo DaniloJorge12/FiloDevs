@@ -15,7 +15,7 @@ import searching_image from '../assets/maju-buscador.gif'
 
 const pending_images = new Map()
 
-export function preloadCatalogImages({ library, lessons }) {
+export function preloadCatalogImages() {
   return preloadImages([
     hero_background,
     hero_portrait,
@@ -31,8 +31,6 @@ export function preloadCatalogImages({ library, lessons }) {
     thinking_image,
     talking_image,
     searching_image,
-    ...(library ?? []).map(subject => subject.image),
-    ...(lessons ?? []).map(lesson => lesson.image),
   ])
 }
 

@@ -6,8 +6,7 @@ import useCollection from '../services/useCollection.js'
 import book_image from '../assets/livro.webp'
 import girls_image from '../assets/explorar-meninas.png'
 import news_image from '../assets/card-noticias.webp'
-import debate_image from '../assets/card-debates.webp'
-import quiz_image from '../assets/aprendizado.webp'
+import quiz_image from '../assets/card-debates.webp'
 import lessons_image from '../assets/card-estudar-leve.webp'
 
 const card_images = import.meta.glob('/{explorar-filosofos,explorar-obras}.png', {
@@ -20,7 +19,6 @@ const destinations = [
   ['/filosofos', 'Filósofos', 'people', card_images['/explorar-filosofos.png'] || girls_image],
   ['/biblioteca', 'Obras', 'books', card_images['/explorar-obras.png'] || book_image],
   ['/noticias', 'Notícias', 'news', news_image],
-  ['/debate', 'Debate', 'debate', debate_image],
   ['/simulado', 'Simulados', 'quiz', quiz_image],
   ['/aulas', 'Aulas', 'lessons', lessons_image],
 ]

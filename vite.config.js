@@ -35,7 +35,7 @@ export default defineConfig(({ mode }) => ({
   ],
   server: {
     proxy: {
-      '^/api/(usuarios|noticias|filosofos|obras|videos|questoes|correntes-filosoficas)(?:/|\\?|$)': {
+      '^/api/(usuarios|noticias|filosofos|obras|videos|questoes|correntes-filosoficas|carreiras-estagios)(?:/|\\?|$)': {
         target: 'https://filodevs-backend.onrender.com',
         changeOrigin: true,
         agent: backend_agent,

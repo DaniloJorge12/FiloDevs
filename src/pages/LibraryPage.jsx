@@ -3,75 +3,11 @@ import { useEffect, useState } from 'react'
 import BookSpine from '../components/BookSpine.jsx'
 import BookDialog from '../components/BookDialog.jsx'
 import './library.css'
-import { newsPath } from '../services/navigation.js'
-import ActionIcon from '../components/ActionIcon.jsx'
-import SiteLink from '../components/SiteLink.jsx'
 import LoadingIndicator from '../components/LoadingIndicator.jsx'
 import CollectionStatus from '../components/CollectionStatus.jsx'
 import { getPhilosophers, getWorks, normalize } from '../services/content.js'
 import useCollection from '../services/useCollection.js'
 import { coverColor } from '../services/bookColors.js'
-
-export default function LibraryPage({ subjects, subjectId: subject_id, articles, ready }) {
-  if (!subjects && subject_id) {
-    return (
-      <main className="container editorial-page">
-        <p role="status">Não foi possível carregar a biblioteca.</p>
-      </main>
-    )
-  }
-
-  const subject = subjects?.find((item) => item.id === subject_id)
-  const related = articles.find((article) => article.id === subject?.related)
-
-  if (subject_id && !subject) {
-    return (
-      <main className="container editorial-page">
-        <SiteLink className="text-link back-link" to="/biblioteca">
-          <ActionIcon name="left" /> Voltar à Biblioteca
-        </SiteLink>
-        <h1>Área indisponível</h1>
-      </main>
-    )
-  }
-
-  if (subject) {
-    return (
-      <main className="container editorial-page subject-page" key={subject.id}>
-        <SiteLink className="text-link back-link" to="/biblioteca">
-          <ActionIcon name="left" /> Voltar à Biblioteca
-        </SiteLink>
-        <p className="eyebrow">Biblioteca / {subject.name}</p>
-        <h1>{subject.title}</h1>
-        <p className="editorial-intro">{subject.subtitle}</p>
-        <div className="subject-introduction">
-          <p>{subject.introduction}</p>
-          {subject.image && <img src={subject.image} alt="" />}
-        </div>
-        <section className="subject-concepts" aria-label="Conceitos">
-          {subject.concepts.map(([title, text]) => (
-            <article className="editorial-card" key={title}>
-              <h2>{title}</h2>
-              <p>{text}</p>
-            </article>
-          ))}
-        </section>
-        <section className="subject-situation">
-          <h2>Na prática</h2>
-          <p>{subject.situation}</p>
-          <p className="subject-question">{subject.question}</p>
-        </section>
-        {related && (
-          <SiteLink className="button button-light related-link" to={newsPath(related)}>
-            Ler matéria relacionada <ActionIcon />
-          </SiteLink>
-        )}
-      </main>
-    )
-  }
-
-  return <Bookshelves ready={ready} />
-}
 
 function Shelf({ books, colors, onOpen }) {
   const interval = Math.min(45, 900 / Math.max(1, books.length - 1))
@@ -86,7 +22,7 @@ function Shelf({ books, colors, onOpen }) {
   )
 }
 
-function Bookshelves({ ready }) {
+export default function LibraryPage({ ready }) {
   const { items: works, error, retry } = useCollection(getWorks)
   const { items: people } = useCollection(getPhilosophers)
   const [prepared, set_prepared] = useState(null)

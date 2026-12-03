@@ -520,30 +520,41 @@ html:has(.account-dialog[open]) { overflow: hidden; }
 
 .explore-scene .explore-destinations {
   width: min(100%, 1040px);
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: clamp(10px, 2vw, 22px);
 }
 
 .explore-scene .explore-destination {
+  grid-column: span 2;
   --card-padding: clamp(10px, 2vw, 25px);
   --card-title-size: clamp(17px, 4vw, 45px);
   height: clamp(90px, 32svh, 258px);
   min-height: 0;
 }
 
+.explore-scene .explore-destination:nth-child(4) { grid-column: 2 / span 2; }
+
 .explore-news { --direction-background: linear-gradient(135deg, #32424e, #62787c); }
-.explore-debate { --direction-background: linear-gradient(135deg, #40263f, #84556e); }
 .explore-quiz { --direction-background: linear-gradient(135deg, #343649, #6d688e); }
 .explore-lessons { --direction-background: linear-gradient(135deg, #493040, #8e616b); }
 
-.explore-news img, .explore-debate img, .explore-quiz img, .explore-lessons img {
+.explore-news img, .explore-quiz img, .explore-lessons img {
   height: 92%;
   mask-image: linear-gradient(#000 0 55%, transparent 100%);
 }
 
 .explore-quiz img {
-  object-fit: cover;
+  width: 78%;
+  height: 94%;
+  object-fit: contain;
   border-radius: inherit;
+}
+
+@media (max-width: 620px) {
+  .explore-scene .explore-destinations { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .explore-stage .explore-scene .explore-destination { height: min(150px, calc((var(--stage-height) - 44px) / 3)); }
+  .explore-scene .explore-destination:nth-child(4) { grid-column: span 2; }
+  .explore-scene .explore-destination:last-child { grid-column: 2 / span 2; }
 }
 
 .school-orbit, .school-orbit ul {

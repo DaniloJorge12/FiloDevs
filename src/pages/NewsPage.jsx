@@ -108,8 +108,8 @@ export default function NewsPage({
       <h1 className="sr-only">Notícias</h1>
 
       <div className="news-toolbar catalog-toolbar">
-        <div className="news-source-filters" role="group" aria-label="Filtrar por fonte">
-          <CatalogFilter label="Filtrar por fonte"
+        <div className="news-source-filters" role="group" aria-label="Filtrar notícias">
+          <CatalogFilter label="Filtrar notícias"
             options={available_sources.map(source => ({ value: source, label: source }))}
             onChange={toggle_source} />
           {selected_sources.map((source) => (

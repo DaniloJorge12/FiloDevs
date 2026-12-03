@@ -11,12 +11,12 @@ import ArticlePage from './pages/ArticlePage.jsx'
 import NewsPage from './pages/NewsPage.jsx'
 import LibraryPage from './pages/LibraryPage.jsx'
 import ExplorePage from './pages/ExplorePage.jsx'
-import DebatePage from './pages/DebatePage.jsx'
+import AdminPage from './pages/AdminPage.jsx'
 import QuizPage from './pages/QuizPage.jsx'
 import LessonsPage from './pages/LessonsPage.jsx'
 import PhilosophersPage from './pages/PhilosophersPage.jsx'
 import { getCurrentPath, newsPath, siteUrl } from './services/navigation.js'
-import { getHome, getLibrary, getNews } from './services/content.js'
+import { getNews, invalidateContent } from './services/content.js'
 import { preloadCatalogImages } from './services/preload.js'
 
 const page_titles = {
@@ -27,12 +27,12 @@ const page_titles = {
   biblioteca: 'Biblioteca',
   explorar: 'Explorar',
   aulas: 'Aulas',
-  debate: 'Debate',
+  admin: 'Administração',
   simulado: 'Simulado',
   filosofos: 'Filósofos',
 }
 
-const page_order = ['inicio', 'explorar', 'noticias', 'biblioteca', 'filosofos', 'debate', 'simulado', 'aulas']
+const page_order = ['inicio', 'explorar', 'noticias', 'biblioteca', 'filosofos', 'simulado', 'aulas', 'admin']
 const loading_gif = `${import.meta.env.BASE_URL}logo-loading.gif`
 
 function page_index(path) {
@@ -41,7 +41,8 @@ function page_index(path) {
 
 export default function App() {
   const [minimum_elapsed, set_minimum_elapsed] = useState(false)
-  const [catalog, set_catalog] = useState(null)
+  const [assets_ready, set_assets_ready] = useState(false)
+  const [content_revision, set_content_revision] = useState(0)
   const [news, set_news] = useState(undefined)
   const [news_attempt, set_news_attempt] = useState(0)
   const [path, set_path] = useState(getCurrentPath)
@@ -91,7 +92,7 @@ export default function App() {
   }, [])
   const article_route = page === 'noticias' && Boolean(subject_id)
   const article = article_route ? news?.articles.find((item) => newsPath(item) === path.split('?')[0]) : undefined
-  const loading = !minimum_elapsed || !catalog
+  const loading = !minimum_elapsed || !assets_ready
 
   useEffect(() => {
     let timer
@@ -168,14 +169,8 @@ export default function App() {
   useEffect(() => {
     let active = true
 
-    Promise.allSettled([getHome(), getLibrary()]).then(async (results) => {
-      if (!active) return
-
-      const [home, library] = results.map((result) => (result.status === 'fulfilled' ? result.value : null))
-      const next_catalog = { home, library }
-
-      await preloadCatalogImages(next_catalog)
-      if (active) set_catalog(next_catalog)
+    preloadCatalogImages().then(() => {
+      if (active) set_assets_ready(true)
     })
 
     return () => {
@@ -205,6 +200,16 @@ export default function App() {
     set_news_attempt((attempt) => attempt + 1)
   }
 
+  function admin_changed(endpoint, record, expected_token) {
+    invalidateContent()
+    set_content_revision(value => value + 1)
+    if (endpoint === 'noticias') retry_news()
+    const current = account_ref.current
+    if (endpoint === 'usuarios' && current?.token === expected_token && String(record?.id) === String(current.usuario.id)) {
+      change_account({ ...current, usuario: { ...current.usuario, ...record } }, expected_token)
+    }
+  }
+
   useEffect(() => {
     document.title = article ? `${article.title} | FiloDevs` : page_titles[page] ? `${page_titles[page]} | FiloDevs` : 'FiloDevs'
   }, [article, page])
@@ -226,9 +231,8 @@ export default function App() {
           <Header page={page} account={account} welcoming={auth_page && welcoming} onPhraseSave={save_phrase} />
           <main className="home-page" hidden={page !== 'inicio'}>
             <Hero active={page === 'inicio'} />
-            {catalog.home ? (
               <div className="container home-content">
-                <StudySections debate={catalog.home.debate} active={page === 'inicio'} gif={loading_gif} />
+                <StudySections key={content_revision} active={page === 'inicio'} gif={loading_gif} />
                 <NewsSection
                   onRetry={retry_news}
                   articles={news?.articles.slice(0, 3) ?? []}
@@ -236,11 +240,6 @@ export default function App() {
                   pending={news === undefined}
                 />
               </div>
-            ) : (
-              <p className="container news-status" role="status">
-                Não foi possível carregar o conteúdo da home.
-              </p>
-            )}
           </main>
           {page === 'noticias' && (article_route ? (
             <ArticlePage key={path} article={article} pending={news === undefined} error={news === null} onRetry={retry_news} />
@@ -250,12 +249,9 @@ export default function App() {
           {page === 'biblioteca' && (
             <LibraryPage
               ready={transition?.phase !== 'enter'}
-              subjects={catalog.library}
-              subjectId={subject_id}
-              articles={news?.articles ?? []}
             />
           )}
-          {page === 'debate' && <DebatePage article={news?.featured} />}
+          {page === 'admin' && <AdminPage account={account} onChanged={admin_changed} />}
           {page === 'simulado' && <QuizPage gif={loading_gif} />}
           {page === 'explorar' && <ExplorePage gif={loading_gif} />}
           {page === 'filosofos' && <PhilosophersPage key={path} gif={loading_gif} />}

@@ -1134,27 +1134,6 @@ body:has(.reading-dialog[open]) { overflow: hidden; }
 
 .lesson-player > .catalog-status .text-link { color: inherit; }
 
-.debate-page > .eyebrow, .quiz-page > .eyebrow { margin-bottom: 16px; }
-
-.debate-position { margin-block: 24px 16px; }
-.debate-position h2 { margin-bottom: 12px; }
-.debate-position .news-filters { margin-bottom: 12px; }
-.debate-arguments { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.debate-conclusion { margin-top: 25px; }
-.debate-conclusion p { margin-top: 9px; line-height: 1.55; }
-.debate-links { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 16px; }
-
-.quiz-page .subject-situation button { margin-top: 14px; }
-.quiz-step progress { display: block; width: 100%; height: 7px; margin: 0 0 24px; accent-color: var(--plum); }
-.quiz-step > h2 { font-size: clamp(24px, 3vw, 34px); }
-.quiz-choices { display: grid; gap: 12px; margin-block: 24px; }
-.quiz-choices button { color: var(--ink); text-align: left; }
-.quiz-choices button:is(:hover, [aria-pressed="true"]) { background: var(--lilac); }
-
-@media (max-width: 650px) {
-  .debate-arguments { grid-template-columns: 1fr; }
-}
-
 .tracks {
   gap: clamp(16px, 2.5vw, 30px);
   margin: 26px 0 44px;
@@ -1201,7 +1180,7 @@ body:has(.reading-dialog[open]) { overflow: hidden; }
 }
 
 .track-study { --figure-offset: 6px; }
-.track-debates .track-figure { height: calc(100% + 72px); }
+.track-quiz .track-figure { top: 0; height: 100%; max-width: 100%; object-fit: contain; object-position: center bottom; }
 
 .track-content {
   display: flex;
@@ -1244,7 +1223,7 @@ body:has(.reading-dialog[open]) { overflow: hidden; }
   box-shadow: 0 10px 24px rgb(50 25 63 / 10%);
 }
 
-:is(.track, .debate-highlight-link):is(:hover, :focus-visible) .track-arrow {
+:is(.track, .practice-highlight-link):is(:hover, :focus-visible) .track-arrow {
   background-color: var(--plum);
   color: white;
 }
@@ -1303,7 +1282,7 @@ body:has(.reading-dialog[open]) { overflow: hidden; }
 }
 
 .lesson-highlight-copy > p:not(.eyebrow),
-.debate-highlight-link p {
+.practice-highlight-link p {
   color: #625169;
   font-size: clamp(14px, 1.55vw, 18px);
   line-height: 1.5;
@@ -1318,7 +1297,7 @@ body:has(.reading-dialog[open]) { overflow: hidden; }
 
 .lesson-highlight .button:hover { background: #693572; }
 
-.debate-highlight {
+.practice-highlight {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1326,9 +1305,9 @@ body:has(.reading-dialog[open]) { overflow: hidden; }
   padding-left: clamp(18px, 2.7vw, 34px);
 }
 
-.debate-highlight > .eyebrow { margin-left: 12px; }
+.practice-highlight > .eyebrow { margin-left: 12px; }
 
-.debate-highlight-link {
+.practice-highlight-link {
   display: flex;
   flex-direction: column;
   padding: clamp(16px, 2vw, 25px);
@@ -1336,14 +1315,14 @@ body:has(.reading-dialog[open]) { overflow: hidden; }
   background: #eee3ed;
 }
 
-.debate-highlight h2 {
+.practice-highlight h2 {
   margin-bottom: 15px;
   font-size: clamp(25px, 3.1vw, 40px);
   line-height: 1.08;
   letter-spacing: -0.035em;
 }
 
-.debate-highlight .track-arrow { align-self: flex-end; }
+.practice-highlight .track-arrow { align-self: flex-end; }
 
 .home-content .news > h2 { margin-bottom: clamp(22px, 3.5vw, 38px); }
 .home-content .news-grid { gap: clamp(16px, 2.5vw, 30px); }
@@ -1352,7 +1331,7 @@ body:has(.reading-dialog[open]) { overflow: hidden; }
   .highlights { grid-template-columns: minmax(0, 1fr); }
   .lesson-highlight { grid-template-columns: minmax(0, 31%) minmax(0, 1fr); }
   .lesson-portrait { min-height: 210px; }
-  .debate-highlight { padding: 16px 0 0; gap: 10px; }
+  .practice-highlight { padding: 16px 0 0; gap: 10px; }
   .track-description { font-size: 13px; }
 }
 

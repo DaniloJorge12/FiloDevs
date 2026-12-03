@@ -4,7 +4,7 @@ import study_image from '../assets/aprendizado.webp'
 import './auth.css'
 import './account.css'
 import ActionIcon from '../components/ActionIcon.jsx'
-import { profile_request, account_request } from '../services/account.js'
+import { profile_request, account_request, is_admin } from '../services/account.js'
 import { openProfilePhrase } from '../services/profilePhrase.js'
 
 function AccountActionDialog({ action, user, pending, error, closing, anchor, trigger, onSave, onConfirm, onClose, onClosed }) {
@@ -332,6 +332,7 @@ function AccountProfile({ account, onChange, onDelete, onPhraseSave }) {
 
       <section className="account-main" ref={options_ref} aria-labelledby="account-options-title" aria-busy={pending}>
           <h2 id="account-options-title">Opções da conta</h2>
+          {is_admin(account) && <SiteLink className="account-setting" to="/admin"><ActionIcon name="settings" /><span>Painel administrativo</span><ActionIcon name="next" /></SiteLink>}
           {['nome', 'email'].map(field => (
               <div className="account-setting-group" key={field}>
                 <button className="account-setting" type="button" ref={element => { edit_refs.current[field] = element }}

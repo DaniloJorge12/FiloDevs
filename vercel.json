@@ -1,5 +1,17 @@
 {
+  "redirects": [
+    { "source": "/debate", "destination": "/simulado", "permanent": true },
+    { "source": "/biblioteca/:subject", "destination": "/biblioteca", "permanent": true }
+  ],
   "rewrites": [
+    {
+      "source": "/api/carreiras-estagios/:path*",
+      "destination": "https://filodevs-backend.onrender.com/api/carreiras-estagios/:path*"
+    },
+    {
+      "source": "/admin",
+      "destination": "/index.html"
+    },
     {
       "source": "/api/usuarios/:path*",
       "destination": "https://filodevs-backend.onrender.com/api/usuarios/:path*"
@@ -54,10 +66,6 @@
     },
     {
       "source": "/noticias/:path*",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/debate",
       "destination": "/index.html"
     },
     {

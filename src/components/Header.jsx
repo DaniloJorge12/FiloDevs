@@ -2,6 +2,7 @@ import SiteLink from './SiteLink.jsx'
 import MajuAssistant from './MajuAssistant.jsx'
 import SiteLinks from './SiteLinks.jsx'
 import logo from '../assets/logo.webp'
+import { is_admin } from '../services/account.js'
 
 const section_titles = {
   conta: 'Minha conta',
@@ -9,7 +10,7 @@ const section_titles = {
   filosofos: 'Filósofos',
   biblioteca: 'Biblioteca',
   noticias: 'Notícias',
-  debate: 'Debate',
+  admin: 'Administração',
   simulado: 'Simulados',
   aulas: 'Aulas',
 }
@@ -28,7 +29,8 @@ export default function Header({ page, account, welcoming, onPhraseSave }) {
               <span className="header-section-title" key={page}>{section_titles[page]}</span>
             )}
           </div>
-          <SiteLinks page={['filosofos', 'biblioteca', 'noticias', 'debate', 'simulado', 'aulas'].includes(page) ? 'explorar' : page} label="Menu principal">
+          <SiteLinks page={['filosofos', 'biblioteca', 'noticias', 'simulado', 'aulas'].includes(page) ? 'explorar' : page} label="Menu principal">
+            {is_admin(account) && <SiteLink to="/admin" aria-current={page === 'admin' ? 'page' : undefined}>Admin</SiteLink>}
             <SiteLink className="header-account" to={account ? '/conta' : '/login'}
               aria-current={page === 'conta' || page === 'login' || page === 'cadastro' ? 'page' : undefined}>
               <span>Conta</span>
