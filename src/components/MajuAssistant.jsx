@@ -5,6 +5,8 @@ import talking_image from '../assets/maju-falando.gif'
 import MajuNewsCard from './MajuNewsCard.jsx'
 import searching_image from '../assets/maju-buscador.gif'
 import { profile_phrase_question, profile_phrase_intro, profileWords } from '../services/profilePhrase.js'
+import { account_expiry } from '../services/account.js'
+import { siteUrl } from '../services/navigation.js'
 
 async function chat_request(question, tag, signal, context, history) {
   let response, data
@@ -104,6 +106,18 @@ export default function MajuAssistant({ account, onPhraseSave }) {
     set_closing(true)
   }
 
+  function require_login() {
+    if (account?.usuario && account_expiry(account.token) > Date.now()) return true
+    request_ref.current?.abort()
+    close_panel()
+    const login = siteUrl('/login')
+    if (window.location.pathname !== login) {
+      window.history.pushState(null, '', login)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    }
+    return false
+  }
+
   function reset_answer() {
     set_reply('')
     set_related_sources([])
@@ -161,6 +175,7 @@ export default function MajuAssistant({ account, onPhraseSave }) {
     event.preventDefault()
     const text = question.trim()
     if (!text || !can_write) return
+    if (!require_login()) return
     const words = phrase_mode ? profileWords(text) : null
     if (phrase_mode && !words) {
       set_error('Me envie só três palavras, separadas por vírgulas. Por exemplo: música, curiosidade, amizade.')
@@ -210,6 +225,7 @@ export default function MajuAssistant({ account, onPhraseSave }) {
 
   async function ask_news() {
     if (!finished || sending || news_open) return
+    if (!require_login()) return
     keep_compact.current = false
     follow_thread.current = true
     const controller = new AbortController()

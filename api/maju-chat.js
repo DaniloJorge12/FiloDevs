@@ -4,7 +4,7 @@ const news_prompt = 'Identifique apenas o assunto das notícias pesquisadas e o 
 const phrase_prompt = 'Crie uma frase filosófica original em português, em primeira pessoa, com até 18 palavras, inspirada nas três palavras do usuário. Retorne apenas a frase, sem aspas, autor ou explicação.'
 
 function news_intro(topic, sources) {
-  if (sources.length === 0) return 'Não encontrei notícias relacionadas a esse assunto agora.'
+  if (sources.length === 0) return 'Os servidores Danpro estão índisponiveis no momento.'
   const subject = typeof topic === 'string'
     ? topic.trim().replace(/^(?:assunto|tema)\s*:\s*/i, '').split(/[;:\r\n]/, 1)[0].replace(/^["“”']+|["“”'.!?]+$/g, '').trim()
     : ''
@@ -64,12 +64,12 @@ export default async function maju_chat(request, response) {
 
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST')
-    return send(405, { error: 'Método não permitido.' })
+    return send(405, { error: 'Você está alterando componentes internos. Este é um projeto educacional!' }) //Por que eu não iria fazer POST??
   }
 
   const content_type = request.headers['content-type']?.split(';')[0].trim().toLowerCase()
   if (content_type !== 'application/json') {
-    return send(415, { error: 'Envie a pergunta em JSON.' })
+    return send(415, { error: 'Você está alterando componentes internos. Este é um projeto educacional!' })
   }
 
   let input = request.body
@@ -86,7 +86,7 @@ export default async function maju_chat(request, response) {
     }
     if (typeof input === 'string') input = JSON.parse(input)
   } catch {
-    return send(400, { error: 'Envie uma pergunta válida.' })
+    return send(400, { error: 'Envie uma pergunta.' })
   }
 
   const question = typeof input?.question === 'string' ? input.question.trim() : ''
@@ -114,12 +114,12 @@ export default async function maju_chat(request, response) {
     })
   }
   if (!key) {
-    log_failure(null, { code: 'missing_api_key', message: 'Autenticação da Maju não configurada no servidor.' })
-    return send(503, { error: 'A Maju está indisponível no momento.' })
+    log_failure(null, { code: 'missing_api_key', message: 'Houve um problema com a autênticação da Maju. Estamos tentando resolver...' })
+    return send(503, { error: 'Houve um problema com a disponibilidade da Maju. Estamos tentando resolver...' })
   }
   if (!endpoint) {
-    log_failure(null, { code: 'missing_api_url', message: 'Endereço da API da Maju não configurado no servidor.' })
-    return send(503, { error: 'A Maju está indisponível no momento.' })
+    log_failure(null, { code: 'missing_api_url', message: 'Houve um problema com a conexão da Maju. Estamos tentando resolver...' })
+    return send(503, { error: 'Houve um problema com a disponibilidade da Maju. Estamos tentando resolver...' })
   }
 
   const tag = input.tag === 'noticias' ? 'noticias' : 'web'
@@ -162,19 +162,19 @@ export default async function maju_chat(request, response) {
     try {
       data = await result.json()
     } catch {
-      log_failure(upstream_status, { code: 'invalid_json', message: 'O chat retornou uma resposta que não é JSON válido.' })
-      return send(result.status === 429 ? 429 : 502, { error: result.status === 429 ? 'A Maju atingiu o limite de uso. Tente mais tarde.' : 'Não consegui ler a resposta da Maju. Tente de novo.' })
+      log_failure(upstream_status, { code: 'invalid_json', message: 'A Maju não soube te responder como esperávamos.' })
+      return send(result.status === 429 ? 429 : 502, { error: result.status === 429 ? 'A Maju está cansada de responder por hoje.' : 'A Maju não responde. Tente de novo.' })
     }
     if (!result.ok) {
       log_failure(upstream_status, data?.error)
-      if (result.status === 429) return send(429, { error: 'A Maju atingiu o limite de uso. Tente mais tarde.' })
+      if (result.status === 429) return send(429, { error: 'A Maju cansou de responder, volte daqui a pouco.' })
       if (data?.error?.code === 'output_limit_too_low') {
-        return send(422, { error: 'Tente uma pergunta mais específica para a Maju responder em poucas frases.' })
+        return send(422, { error: 'Sua pergunta está grande demais para a Maju entender. Seja mais direto.' })
       }
       return send(502, { error: 'Não consegui falar com a Maju. Tente de novo.' })
     }
     if (tag !== 'noticias' && (typeof data?.reply !== 'string' || !data.reply.trim())) {
-      log_failure(upstream_status, data?.error || { code: 'invalid_reply', message: 'O chat não retornou texto no campo reply.' })
+      log_failure(upstream_status, data?.error || { code: 'invalid_reply', message: 'A Maju não respondeu de forma clara, pode perguntar outra coisa?' })
       return send(502, { error: 'A Maju não respondeu. Tenta de novo?' })
     }
     let sources = []
@@ -188,11 +188,11 @@ export default async function maju_chat(request, response) {
     try {
       sources = tag === 'noticias' ? source_cards(data?.sources) : []
     } catch {
-      log_failure(upstream_status, { code: 'invalid_sources', message: 'Não foi possível montar os cards das fontes; a resposta do chat foi preservada.' })
+      log_failure(upstream_status, { code: 'invalid_sources', message: 'Não foi possível entregar noticias para esta conversa.' })
     }
     return send(200, { reply: tag === 'noticias' ? news_intro(data?.reply, sources) : data.reply.trim(), sources })
   } catch (error) {
     log_failure(upstream_status, error)
-    return send(502, { error: 'Não consegui falar com a Maju. Tente de novo.' })
+    return send(502, { error: 'A Maju está com problemas para entender. Já estamos resolvendo...' })
   }
 }
