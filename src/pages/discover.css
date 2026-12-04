@@ -1,0 +1,92 @@
+.explore-careers {
+  --direction-background: linear-gradient(135deg, #3b2d4d, #805970);
+}
+
+.explore-careers img {
+  height: 98%;
+  mask-image: linear-gradient(#000 0 55%, transparent 100%);
+}
+
+.explore-careers > span { font-size: clamp(17px, 3.3vw, 38px); }
+
+.careers-page, .about-page {
+  min-height: calc(100svh - var(--header-height));
+  padding-bottom: clamp(48px, 8vw, 104px);
+}
+
+.discover-intro { margin-bottom: clamp(28px, 5vw, 58px); }
+.discover-intro .editorial-intro { max-width: 55ch; margin-bottom: 0; }
+
+.career-toolbar .news-source-filters { flex-wrap: wrap; }
+.career-toolbar .news-filter-chip[aria-pressed="true"] {
+  background: var(--plum);
+  color: #fff;
+}
+
+.career-toolbar .news-search:focus-within { box-shadow: inset 0 -2px var(--plum); }
+
+.career-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 22px);
+}
+
+.career-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border-top: 3px solid #88658f;
+  background: #eee5ef;
+  overflow-wrap: anywhere;
+}
+
+.career-card[data-type="estagio"] {
+  border-top-color: #986b56;
+  background: var(--paper);
+}
+
+.career-card .career-type {
+  margin-bottom: 9px;
+  color: var(--muted);
+  font-size: .76rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.career-card .career-description { line-height: 1.6; }
+.career-card dl { margin: 0; font-size: .9rem; }
+.career-card dl div + div { margin-top: 8px; }
+.career-card dt { font-weight: 600; }
+.career-card dd { margin: 3px 0 0; color: var(--muted); }
+.career-card .text-link { align-self: flex-start; margin-top: auto; }
+
+.about-layout {
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  align-items: center;
+  gap: clamp(24px, 6vw, 88px);
+}
+
+.about-copy > p { margin-bottom: 16px; line-height: 1.65; max-width: 52ch; }
+.about-copy .about-lead { font: clamp(23px, 3vw, 34px)/1.15 var(--serif); }
+.about-copy .text-link { display: inline-block; margin-top: 10px; }
+
+.about-media {
+  margin: 0;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.about-media img { width: 91%; height: 91%; object-fit: contain; }
+
+@media (max-width: 850px) {
+  .career-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 620px) {
+  .career-grid, .about-layout { grid-template-columns: minmax(0, 1fr); }
+  .about-media { width: min(100%, 480px); }
+}

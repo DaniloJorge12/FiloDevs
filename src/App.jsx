@@ -10,6 +10,8 @@ import LoadingScreen from './components/LoadingScreen.jsx'
 import ArticlePage from './pages/ArticlePage.jsx'
 import NewsPage from './pages/NewsPage.jsx'
 import LibraryPage from './pages/LibraryPage.jsx'
+import CareersPage from './pages/CareersPage.jsx'
+import AboutPage from './pages/AboutPage.jsx'
 import ExplorePage from './pages/ExplorePage.jsx'
 import AdminPage from './pages/AdminPage.jsx'
 import QuizPage from './pages/QuizPage.jsx'
@@ -26,13 +28,15 @@ const page_titles = {
   noticias: 'Notícias',
   biblioteca: 'Biblioteca',
   explorar: 'Explorar',
+  'carreiras-estagios': 'Carreiras e Estágios',
+  'sobre-nos': 'Sobre nós',
   aulas: 'Aulas',
   admin: 'Administração',
   simulado: 'Simulado',
   filosofos: 'Filósofos',
 }
 
-const page_order = ['inicio', 'explorar', 'noticias', 'biblioteca', 'filosofos', 'simulado', 'aulas', 'admin']
+const page_order = ['inicio', 'explorar', 'noticias', 'biblioteca', 'filosofos', 'simulado', 'aulas', 'carreiras-estagios', 'admin', 'sobre-nos']
 const loading_gif = `${import.meta.env.BASE_URL}logo-loading.gif`
 
 function page_index(path) {
@@ -253,12 +257,14 @@ export default function App() {
           )}
           {page === 'admin' && <AdminPage account={account} onChanged={admin_changed} />}
           {page === 'simulado' && <QuizPage gif={loading_gif} />}
+          {page === 'carreiras-estagios' && <CareersPage gif={loading_gif} />}
+          {page === 'sobre-nos' && <AboutPage />}
           {page === 'explorar' && <ExplorePage gif={loading_gif} />}
           {page === 'filosofos' && <PhilosophersPage key={path} gif={loading_gif} />}
           {page === 'aulas' && <LessonsPage key={path} gif={loading_gif} />}
           {page === 'conta' && <AccountPage account={account} onChange={change_account} onDelete={delete_account} onPhraseSave={save_phrase} />}
           {auth_page && <AuthPage register={page === 'cadastro'} gif={loading_gif} onAuthenticated={change_account} onWelcome={set_welcoming} onFinish={finish_auth} />}
-          {page !== 'aulas' && !auth_page && <Footer />}
+          {page !== 'aulas' && !auth_page && <Footer page={page} />}
         </div>
       )}
     </>

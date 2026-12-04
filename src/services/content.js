@@ -114,6 +114,18 @@ function web_url(value) {
   }
 }
 
+export function getCareers() {
+  return collection('carreiras-estagios', record => ({
+    id: record.id,
+    title: record.titulo,
+    type: normalize(record.tipo ?? '').trim(),
+    description: record.descricao,
+    course: record.curso,
+    company: record.empresa,
+    url: web_url(record.link),
+  }))
+}
+
 export function getLessons() {
   return collection('videos', record => ({
     id: record.id,

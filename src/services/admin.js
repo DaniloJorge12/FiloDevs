@@ -1,3 +1,4 @@
+import { normalize } from './content.js'
 import { is_admin } from './account.js'
 import { apiItem, apiList } from './apiPayload.js'
 
@@ -50,6 +51,11 @@ export const admin_resources = [
 export function adminValues(resource, record) {
   return Object.fromEntries(resource.fields.map(item => {
     const value = item.type === 'password' ? '' : record?.[item.name]
+    if (item.type === 'select' && value != null) {
+      const normalized = normalize(String(value)).trim()
+      const options = item.options.map(option => typeof option === 'string' ? option : option.value)
+      return [item.name, options.find(option => normalize(option) === normalized) ?? String(value)]
+    }
     return [item.name, value == null ? '' : item.type === 'date' ? String(value).slice(0, 10) : String(value)]
   }))
 }

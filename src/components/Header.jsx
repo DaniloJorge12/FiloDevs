@@ -7,6 +7,8 @@ import { is_admin } from '../services/account.js'
 const section_titles = {
   conta: 'Minha conta',
   explorar: 'Explorar',
+  'carreiras-estagios': 'Carreiras e Estágios',
+  'sobre-nos': 'Sobre nós',
   filosofos: 'Filósofos',
   biblioteca: 'Biblioteca',
   noticias: 'Notícias',
@@ -29,7 +31,7 @@ export default function Header({ page, account, welcoming, onPhraseSave }) {
               <span className="header-section-title" key={page}>{section_titles[page]}</span>
             )}
           </div>
-          <SiteLinks page={['filosofos', 'biblioteca', 'noticias', 'simulado', 'aulas'].includes(page) ? 'explorar' : page} label="Menu principal">
+          <SiteLinks page={['filosofos', 'biblioteca', 'noticias', 'simulado', 'aulas', 'carreiras-estagios'].includes(page) ? 'explorar' : page} label="Menu principal">
             {is_admin(account) && <SiteLink to="/admin" aria-current={page === 'admin' ? 'page' : undefined}>Admin</SiteLink>}
             <SiteLink className="header-account" to={account ? '/conta' : '/login'}
               aria-current={page === 'conta' || page === 'login' || page === 'cadastro' ? 'page' : undefined}>

@@ -40,6 +40,8 @@
       "source": "/api/correntes-filosoficas/:path*",
       "destination": "https://filodevs-backend.onrender.com/api/correntes-filosoficas/:path*"
     },
+    { "source": "/carreiras-estagios", "destination": "/index.html" },
+    { "source": "/sobre-nos", "destination": "/index.html" },
     {
       "source": "/explorar",
       "destination": "/index.html"

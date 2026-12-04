@@ -9,6 +9,8 @@ import news_image from '../assets/card-noticias.webp'
 import quiz_image from '../assets/card-debates.webp'
 import lessons_image from '../assets/card-estudar-leve.webp'
 
+import careers_image from '../assets/menina-estudada.webp'
+
 const card_images = import.meta.glob('/{explorar-filosofos,explorar-obras}.png', {
   eager: true,
   import: 'default',
@@ -21,6 +23,7 @@ const destinations = [
   ['/noticias', 'Notícias', 'news', news_image],
   ['/simulado', 'Simulados', 'quiz', quiz_image],
   ['/aulas', 'Aulas', 'lessons', lessons_image],
+  ['/carreiras-estagios', 'Carreiras e Estágios', 'careers', careers_image],
 ]
 
 function fade(progress, start, end) {

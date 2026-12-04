@@ -87,9 +87,8 @@
 }
 
 .explore-books img {
-  --book-clearance: calc(var(--card-padding) + var(--card-title-size) * 1.05 + 6px);
-  width: 56%;
-  height: calc(100% - var(--book-clearance) + 14px);
+width: 90%;
+height: calc(100% + 12px);
 }
 
 .explore-destination:focus-visible::before { filter: brightness(1.12); }
@@ -532,8 +531,6 @@ html:has(.account-dialog[open]) { overflow: hidden; }
   min-height: 0;
 }
 
-.explore-scene .explore-destination:nth-child(4) { grid-column: 2 / span 2; }
-
 .explore-news { --direction-background: linear-gradient(135deg, #32424e, #62787c); }
 .explore-quiz { --direction-background: linear-gradient(135deg, #343649, #6d688e); }
 .explore-lessons { --direction-background: linear-gradient(135deg, #493040, #8e616b); }
@@ -553,8 +550,6 @@ html:has(.account-dialog[open]) { overflow: hidden; }
 @media (max-width: 620px) {
   .explore-scene .explore-destinations { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .explore-stage .explore-scene .explore-destination { height: min(150px, calc((var(--stage-height) - 44px) / 3)); }
-  .explore-scene .explore-destination:nth-child(4) { grid-column: span 2; }
-  .explore-scene .explore-destination:last-child { grid-column: 2 / span 2; }
 }
 
 .school-orbit, .school-orbit ul {
