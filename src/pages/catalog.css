@@ -91,6 +91,7 @@ width: 90%;
 height: calc(100% + 12px);
 }
 
+
 .explore-destination:focus-visible::before { filter: brightness(1.12); }
 
 @media (hover: hover) and (pointer: fine) {
